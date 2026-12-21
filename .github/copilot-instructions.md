@@ -14,14 +14,16 @@ Avoid recommending custom CNC machining, injection molding, or fine-pitch SMD re
 - `pcb/` — KiCad schematic, PCB layout, and project files (when using a custom PCB)
 - `export/` — Print-ready `.step`, `.stl`, `.3mf`
 - `export/pcb/` — Zipped Gerber + Drill files, BOM CSV, and Pick-and-Place CSV for PCBWay
-- `reference/` — Datasheets, board dimensions, `electronics_spec.md`
+- `reference/` — Datasheets, board dimensions, `project_brief.md`, `sources.md`, `electronics_spec.md`
 - `render/` — CMF studio renders and `exploded_view.png`
 - `docs/` — IKEA-style assembly diagrams (`step_01.png`… and `assembly_sheet.png`)
 - Root: `README.md` (concise builder guide) and `BOM.md` (full parts list & sourcing)
 
 ## Skill Routing
 Load the matching skill in `.github/skills/` before starting work:
-- Electronics, ESP32, wiring, breakout boards → `ee-esp32`
+- Idea exploration, trade-offs, requirements, project brief → `project-architect`
+- Datasheets, dimensions, STEP/STL models, pinouts → `research-refs`
+- Electronics, microcontrollers, wiring, breakout boards → `ee-esp32`
 - Custom PCBs, KiCad, Gerbers, PCBWay/JLCPCB → `pcb-kicad`
 - Enclosure, brackets, FreeCAD Python, DfAM → `cad-freecad`
 - Exploded view render, CMF, IKEA line-art → `render-blender`

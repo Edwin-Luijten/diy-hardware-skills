@@ -18,7 +18,7 @@ Treat **FreeCAD as the single source of truth** for all functional geometry, mat
   - Fasteners: Standard metric bulk sizes (M2/M3/M4) + standard brass heat-set insert pockets (e.g., M3 D4.6 × L4.0)
 
 ## Workflow
-1. **Spec-Before-Code:** Read `reference/electronics_spec.md` if present. Summarize function, list missing critical dimensions with sensible defaults, and flag DfAM risks (overhangs >45°, bridges, walls <1.2 mm, sharp internal stress corners).
+1. **Spec-Before-Code:** Read `reference/electronics_spec.md` and `reference/sources.md` if present. Summarize function, list missing critical dimensions with sensible defaults, and flag DfAM risks (overhangs >45°, bridges, walls <1.2 mm, sharp internal stress corners).
 2. **Parametric Scripts (`cad/`):**
    - Put all key dimensions and clearances in a top-level `PARAMS` dict (and optionally an `App::Spreadsheet` named `Params`).
    - **Avoid the Topological Naming Problem:** Never reference faces/edges by hardcoded indices (`Face12`, `Edge7`) after booleans; use coordinates, datums, or normal/bounding-box filters.
