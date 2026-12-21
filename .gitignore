@@ -1,0 +1,56 @@
+# --- FreeCAD ---
+# Automatic backup files (e.g., .FCStd1, .FCBak)
+*.FCStd[0-9]*
+*.FCBak
+
+# --- Blender ---
+# Auto-saves and numbered backup files
+*.blend[0-9]*
+*.blend@
+quit.blend
+
+# --- KiCad ---
+# Temporary lock files, backups, and auto-saves
+*.lck
+~*.lck
+*.bak
+*-bak
+*-backups/
+_autosave-*
+*.kicad_pcb-bak
+*.kicad_sch-bak
+*.kicad_prl
+fp-info-cache
+
+# KiCad simulation / netlist temp files
+*.net
+*.dsn
+*.ses
+*.rpt
+*-cache.lib
+
+# --- Python (generator / Pillow overlay scripts) ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+
+# --- OS & Editor Noise ---
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+.vscode/
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+
+# --- Optional: Uncomment if you want to keep large generated binaries out of git ---
+# export/*.stl
+# export/*.3mf
+# export/pcb/*.zip
+# render/*.exr
