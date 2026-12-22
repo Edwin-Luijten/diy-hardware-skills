@@ -23,7 +23,7 @@ Every number, pin, part and link carries a tag — `VERIFIED`, `MEASURED`, `ESTI
 |---|---|---|
 | research-refs | `scripts/fetch_ref.py` downloads + logs sources (URL, date, SHA-256) | python3 |
 | ee-esp32 | `scripts/check_pins.py` — strapping/flash/input-only/ADC2 pins | python3 |
-| pcb-kicad | `scripts/kicad_checks.sh` — ERC, DRC, Gerber/drill/pos/BOM/STEP; `scripts/trace_width.py` (IPC-2221) | kicad-cli 8/9 |
+| pcb-kicad | `scripts/kicad_checks.sh` — ERC, DRC, Gerber/drill/pos/BOM/STEP; `scripts/trace_width.py` (IPC-2221) | kicad-cli 8/9/10 |
 | cad-freecad | `scripts/validate_freecad.py` — validity, build volume, walls, interference, STEP vs spec, PARAMS tags; `scripts/tolerance_coupon_freecad.py` | freecadcmd |
 | print-prep | `scripts/slice_check.sh` — manifold, slice, time/weight | OrcaSlicer CLI |
 | firmware | `esphome compile` / `pio run` / `arduino-cli compile` | per platform |
@@ -32,7 +32,7 @@ Every number, pin, part and link carries a tag — `VERIFIED`, `MEASURED`, `ESTI
 
 Scripts need only the named tool (FreeCAD/Blender scripts use their bundled Python; others use the Python standard library). If a tool isn't installed, the skill reports the check as skipped.
 
-Regression tests for the check scripts live in `<skill>/tests/` (`test_check_pins.py`, `test_kicad_checks.sh` and `test_slice_check.sh` use fakes and need no CAD tools; `test_validate_freecad.sh` needs freecadcmd). Run them after editing a script.
+Regression tests for the check scripts live in `<skill>/tests/` (`test_check_pins.py`, `test_kicad_checks.sh` and `test_slice_check.sh` use fakes and need no CAD tools (the real-tool runs are noted in each skill); `test_validate_freecad.sh` needs freecadcmd). Run them after editing a script.
 
 ## Naming Convention
 Put generator scripts in `cad/` as `<part>_freecad.py` and `<scene>_blender.py` so the path-scoped rules in `.github/instructions/` apply automatically.
@@ -55,4 +55,4 @@ Put generator scripts in `cad/` as `<part>_freecad.py` and `<scene>_blender.py` 
 - `.github/skills/docs-bom/` — Scaffolding, builder `README.md`, `BOM.md`; `templates/`, `scripts/check_docs.py`.
 - Empty project folders: `cad/ pcb/ export/ export/mesh/ export/pcb/ reference/ firmware/ render/ docs/`.
 
-Tested with FreeCAD 26.3 (`freecadcmd`), Blender 5.2 LTS and OrcaSlicer 2.5.4 on macOS. KiCad, PrusaSlicer, ESPHome, PlatformIO and arduino-cli steps follow their upstream docs but weren't run here.
+Tested on macOS with FreeCAD 26.3 (`freecadcmd`), Blender 5.2 LTS, OrcaSlicer 2.5.4, KiCad 10.0.9 (`kicad-cli`, end-to-end on a small test board), ESPHome 2026.12.2, PlatformIO 6.2.0 and arduino-cli 1.6.1 with esp32:esp32 4.0.0 (each compiled a minimal ESP32 example). KiCad 8/9 and PrusaSlicer steps follow their upstream docs but weren't run here.

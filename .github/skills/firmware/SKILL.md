@@ -30,6 +30,11 @@ arduino-cli compile --fqbn <vendor:arch:board> firmware/<name>   # Arduino; get 
 ```
 Command syntax from [esphome.io CLI](https://esphome.io/guides/cli/), [PlatformIO `pio run`](https://docs.piolabs.com/reference/cli/pio-run) and [arduino-cli compile](https://arduino.github.io/arduino-cli/1.6/commands/arduino-cli_compile/). If none is installed, say the compile check was skipped and ask before installing one.
 
+Tested 2026-12-22 on macOS with a minimal ESP32 (`esp32dev`) blink/GPIO example; all three compiled:
+- **ESPHome 2026.12.2:** `esp32: board: esp32dev` built with ESP-IDF 6.1.1 (ESPHome's choice when no `framework:` is set). The first compile downloads ESP-IDF and its toolchain into the user cache, which takes several minutes. `!secret` needs a `secrets.yaml` next to the YAML; for a compile check without real credentials, use placeholder values in that git-ignored file. Builds go to `.esphome/` (git-ignored).
+- **PlatformIO 6.2.0:** `platform = espressif32`, `board = esp32dev`, `framework = arduino` resolved to espressif32 9.0.0, downloaded on the first `pio run`. Pin `platform = espressif32@<version>` for reproducible builds. Arduino `src/*.cpp` files need `#include <Arduino.h>`. Builds go to `.pio/` (git-ignored).
+- **arduino-cli 1.6.1** + core `esp32:esp32` 4.0.0: FQBN `esp32:esp32:esp32` is "ESP32 Dev Module". Build output stays in arduino-cli's cache, not the sketch folder.
+
 ## Stop and ask when
 - The exact board/variant (flash size, PSRAM, USB chip) is unknown.
 - Behaviour isn't specified (update intervals, thresholds, what happens on power loss).
