@@ -1,23 +1,34 @@
 ---
 name: research-refs
-description: Hardware research and reference-gathering specialist. Use at the start of a project to find datasheets, mechanical drawings, verified dimensions, KiCad footprints, and existing STEP/STL 3D models for off-the-shelf components.
+description: Hardware research and reference gathering. Use after the project brief, or whenever you need a datasheet, pinout, mechanical drawing, mounting-hole pattern, board dimensions, KiCad footprint, or STEP/STL model for an off-the-shelf part (dev boards, sensors, displays, connectors, AliExpress modules and their clones). Downloads sources into reference/ and writes reference/sources.md with confidence tags.
 ---
 
-# Skill: Component Research & Reference Gathering
+# Skill: Component Research & References
 
-## Core Principle
-Never guess or rely on memory for physical dimensions, pinouts, or mounting hole spacing. Gather authoritative sources into `reference/` before `ee-esp32` or `cad-freecad` begins.
+**Inputs:** `reference/project_brief.md` (especially its Open Questions and Parts On Hand).
+**Outputs:** `reference/sources.md` from [templates/sources.md](templates/sources.md); downloaded datasheets/STEP files in `reference/` (`reference/datasheets/`, `reference/models/`).
+**Done when:** every part in the brief has a row, every critical dimension is `VERIFIED`, `MEASURED` or `UNKNOWN` (with a measurement request), and the brief's open questions are answered or carried forward.
 
-## What to Look For (Priority Order)
-1. **Official Product Pages, Datasheets & Docs:** Check the manufacturer's or distributor's product page, wiki, or GitHub repo first—many provide exact mechanical drawings, PDFs, and official **3D CAD models (`.step`/`.iges`/`.stl`)** directly alongside the datasheet.
-2. **Third-Party CAD & EDA Repositories (Fallback):** If no official 3D model is provided, check **GrabCAD**, **SnapMagic / Ultra Librarian**, **Printables**, **KiCad's 3D package library**, or community GitHub repos.
-3. **CAD/EDA Footprints:** Existing KiCad symbols/footprints (`.kicad_sym`, `.kicad_mod`) if designing a custom PCB.
-4. **Community Gotchas:** Known board revision differences (e.g., clone vs. original hole spacing or shifted USB-C ports common on AliExpress variants).
+## Core rule
+Never take dimensions, pinouts or hole spacing from memory. Tags are defined in `.github/copilot-instructions.md`. If you can't find a value, write `UNKNOWN` and ask the user to measure the part they have — don't estimate silently.
 
-## Output Format (`reference/sources.md`)
-Save all findings in `reference/sources.md` with:
-- **Component Table:** `Part | Key Dimensions (mm) | Mounting Holes | Source / Link | 3D Model / Footprint Available? | Confidence`
-- **Confidence Tag:** Mark each dimension strictly as:
-  - `VERIFIED` (from official datasheet/drawing or STEP file)
-  - `ESTIMATED` (from photo/clone listing — **flag for caliper check before printing final enclosure**)
-- **Link Integrity Rule:** Never invent URLs. Only include verified links returned by search/tools; otherwise list the exact site and search term to check manually.
+## Where to look (in order)
+1. Manufacturer product page, datasheet, mechanical drawing, GitHub/wiki (often includes official STEP files).
+2. Distributor pages (Mouser, DigiKey, LCSC) for datasheets and drawings.
+3. Model libraries: KiCad 3D package library, SnapMagic/Ultra Librarian, GrabCAD, Printables. Community models are `ESTIMATED` until checked against a datasheet or calipers.
+4. AliExpress listings and forums: only for clone variants and gotchas; values from them are `ESTIMATED`.
+
+## Rules
+- **Download, don't just link.** Save each datasheet/STEP with `python3 .github/skills/research-refs/scripts/fetch_ref.py <url> reference/datasheets/<file>`. It records URL, date, size and SHA-256 in `reference/sources.md`. If the download fails (login wall, JS page), record the URL and say so.
+- **Clones are separate rows.** AliExpress variants of the same board (e.g. different USB connector, hole spacing, antenna, board colour or chip revision) get their own row, with the marking/photo cue that identifies them. Ask the user which one they have.
+- **Cite every number** with the document and page/figure it came from.
+- **Check a STEP model's bounding box against the datasheet** (`validate_freecad.py --spec`, see `cad-freecad`). A mismatch means the model or the datasheet reading is wrong.
+- Answer each brief open question in the "Answered Questions" table.
+
+## Stop and ask when
+- A critical value is `UNKNOWN` or only `ESTIMATED`: list exactly what to measure, where, and with what tool.
+- Several clone variants exist and you can't tell which one the user has.
+
+## Verify
+- Every downloaded file listed in `sources.md` exists in `reference/`.
+- No row has a dimension without a tag and a source.

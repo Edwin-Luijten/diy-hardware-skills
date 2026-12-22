@@ -29,6 +29,17 @@ fp-info-cache
 *.rpt
 *-cache.lib
 
+# --- Firmware (ESPHome / PlatformIO / Arduino) ---
+.esphome/
+.pio/
+firmware/**/build/
+secrets.yaml
+firmware/**/secrets.h
+.env
+
+# --- Slicer check output ---
+export/slice/
+
 # --- Python (generator / Pillow overlay scripts) ---
 __pycache__/
 *.py[cod]

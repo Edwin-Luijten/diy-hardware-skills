@@ -1,28 +1,44 @@
 ---
 name: render-blender
-description: Blender Python (bpy) specialist for CMF studio renders, exploded assembly posters, and monochrome IKEA-style assembly line art.
+description: Headless Blender (bpy) renders of the real CAD exports — product/studio shots, exploded-view posters, CMF colour previews, and monochrome IKEA-style assembly line art for docs. Use when the user asks for a render, hero image, exploded view, assembly diagram, step images, instruction sheet, colour/material preview, or anything in render/ or docs/. Never invents or edits geometry.
 ---
 
-# Skill: Blender Rendering & Assembly Visuals
+# Skill: Blender Renders & Assembly Visuals
 
-## Rules
-- Never silently alter functional mounting dimensions in Blender; update `cad/` FreeCAD `PARAMS` first.
-- Always configure Metric / Millimeters at script start:
-  ```python
-  scene = bpy.context.scene
-  scene.unit_settings.system = 'METRIC'
-  scene.unit_settings.scale_length = 0.001
-  ```
-- Always apply scale before bevels, booleans, or exports (`bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)`).
-- Check manifold integrity (recalculate normals outward, remove loose geometry) if exporting meshes for slicing.
+**Inputs:** meshes from `cad-freecad` in `export/mesh/` (GLB/STL/OBJ/PLY — Blender has no STEP import), CMF table in `reference/design_spec.md`, part letters from `BOM.md`.
+**Outputs:** `render/exploded_view.png`, optional `render/<name>.png` studio shots; `docs/step_01.png`… and `docs/assembly_sheet.png`; scene scripts as `cad/<scene>_blender.py` (rules: `.github/instructions/blender.instructions.md`).
+**Done when:** every output passes `check_images.py` and the per-part sizes printed at import match the CAD bounding boxes.
 
-## Deliverables
-1. **IKEA-Style Assembly Instructions (`docs/`):**
-   - Monochrome black-and-white line art rendered from exact CAD geometry (orthographic camera + Blender Freestyle / Line Art) with numbered step badges and dashed directional arrows.
-   - Composite via Python (`Pillow`) into both **individual step images** (`docs/step_01.png`, `docs/step_02.png`, ...) and **one combined sheet** (`docs/assembly_sheet.png`).
-2. **3D Exploded Assembly Poster (`render/exploded_view.png`):**
-   - Vertical Z-axis exploded stack of all printed parts, PCBs, gaskets, inserts, and fasteners.
-   - High-3/4 elevated camera (50–85 mm) in portrait format (e.g., 1600 × 2400 px).
-   - Dark slate-charcoal vertical gradient backdrop (`#12181f` top -> `#3c4854` bottom) with soft studio key/rim/fill lighting (Cycles).
-   - CMF differentiation: matte/satin polymers for printed shells, brass for heat-set inserts, brushed steel for screws, dark rubber for gaskets, green solder-mask for PCBs.
-   - Minimalist `Pillow` uppercase typography overlay: top-left title (`<PROJECT> / <VARIANT>` + `V# / EXPLODED ASSEMBLY`), side-aligned BOM labels (`A  LID`, `3 × BRASS INSERTS`, etc.) without cluttered leader lines, and bottom-left footer (`CAD VISUALIZATION / NOT A PHOTOGRAPH`).
+## Truth rule
+Render only what CAD exported. If a part is missing or looks wrong, fix it in FreeCAD and re-export; don't model it in Blender. Images must be labelled as CAD visualisation, not photos.
+
+## Workflow
+1. Make sure the meshes are fresh: re-run the FreeCAD scripts if any `PARAMS` changed.
+2. Render with the reusable script (written for Blender 4.2+; only tested on 5.2 LTS):
+   ```sh
+   B="blender -b --factory-startup --python-exit-code 1 -P .github/skills/render-blender/scripts/render_blender.py --"
+   $B --parts "export/mesh/*" --mode exploded --out render/exploded_view.png --size 1600x2400
+   $B --parts "export/mesh/*" --mode studio   --out render/hero.png --size 2400x1600
+   $B --parts export/mesh/base.glb export/mesh/pcb.glb --mode lineart --stack --out docs/step_01.png --size 1600x1200
+   ```
+   For a project-specific scene, copy it to `cad/<scene>_blender.py` and edit there.
+   - `exploded`/`studio`: Cycles if available, else EEVEE; CMF colours/finishes from `design_spec.md` (table columns `Mesh file`, `Colour (hex)`, `Finish`); dark slate background (`--background`), 3-point area lights scaled to the model.
+   - `lineart`: white emissive fill + Freestyle black lines, orthographic camera. Grease Pencil Line Art (object type `GREASEPENCIL`, modifier `LINEART` since 4.3) is an alternative when you need editable strokes; Freestyle is simpler headless.
+   - One step image per assembly step: pass only the parts present at that step.
+3. **Overlays** (titles, part letters, step badges, arrows, "CAD VISUALIZATION / NOT A PHOTOGRAPH" footer) and the combined `docs/assembly_sheet.png`: composite with Pillow if it's installed. If not, ask the user before installing it.
+
+## Version notes
+- EEVEE's engine id is `BLENDER_EEVEE_NEXT` in 4.2–4.x and `BLENDER_EEVEE` in 5.0+ ([4.2 API](https://docs.blender.org/api/4.2/bpy.types.RenderSettings.html), [5.0 API](https://docs.blender.org/api/5.0/bpy.types.RenderSettings.html)); the script picks whichever exists.
+- Scene unit scale is 0.001 (1 BU = 1 mm). The glTF importer converts metres to scene units; STL/OBJ/PLY arrive as mm. Light power therefore scales with model size² (handled in the script).
+- An empty factory scene has no Freestyle linestyle; without one Blender reports "strokes set empty" (handled in the script).
+
+## Verify
+```sh
+python3 .github/skills/render-blender/scripts/check_images.py --size 1600x2400 render/exploded_view.png
+python3 .github/skills/render-blender/scripts/check_images.py docs/step_*.png docs/assembly_sheet.png
+```
+The render script also self-checks size and blankness and exits 1 on failure. Then open one image and look at it: parts present, colours right, nothing clipped.
+
+## Stop and ask when
+- `design_spec.md` has no CMF table (ask, or render neutral grey and say so).
+- A part in the BOM has no exported mesh.

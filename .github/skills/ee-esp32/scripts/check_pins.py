@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Check the pin-assignment table in reference/electronics_spec.md.
+
+Usage: python3 check_pins.py [reference/electronics_spec.md]
+
+Reads "MCU family: esp32|esp32s3|esp32c3|other" and "Wi-Fi used: yes|no" lines and the
+table whose header contains "GPIO" and "Direction". FAIL = will not work / breaks boot
+or flash; WARN = works only with care (document it in the Notes column).
+Pin data: ESP-IDF stable GPIO pages + ESP32/S3/C3 datasheets "Boot Configurations",
+checked 2026-12-22:
+  https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html
+  https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/peripherals/gpio.html
+  https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/peripherals/gpio.html
+"""
+import re
+import sys
+
+CHIPS = {
+    "esp32": {
+        "strap": {0, 2, 5, 12, 15},
+        "flash": {6, 7, 8, 9, 10, 11},
+        "flash_psram_maybe": {16, 17},  # PSRAM on WROVER-class modules
+        "input_only": {34, 35, 36, 37, 38, 39},
+        "adc2": {0, 2, 4, 12, 13, 14, 15, 25, 26, 27},
+        "adc2_wifi_conflict": True,
+        "debug": {1: "UART0 TX (boot log / USB-serial)", 3: "UART0 RX (USB-serial)",
+                  12: "JTAG", 13: "JTAG", 14: "JTAG", 15: "JTAG"},
+        "max": 39,
+    },
+    "esp32s3": {
+        "strap": {0, 3, 45, 46},
+        "flash": {26, 27, 28, 29, 30, 31, 32},
+        "flash_psram_maybe": {33, 34, 35, 36, 37},  # octal flash/PSRAM (e.g. R8 parts)
+        "input_only": set(),
+        "adc2": set(range(11, 21)),
+        "adc2_wifi_conflict": None,  # not verified for S3 here: check the ADC limitations page
+        "debug": {19: "USB-JTAG (USB pins)", 20: "USB-JTAG (USB pins)"},
+        "max": 48,
+    },
+    "esp32c3": {
+        "strap": {2, 8, 9},
+        "flash": {12, 13, 14, 15, 16, 17},
+        "flash_psram_maybe": set(),
+        "input_only": set(),
+        "adc2": {5},
+        "adc2_wifi_conflict": None,
+        "debug": {18: "USB-JTAG (USB pins)", 19: "USB-JTAG (USB pins)"},
+        "max": 21,
+    },
+}
+
+
+def field(text, name):
+    m = re.search(rf"^\W*{name}\W*:\s*\**\s*([\w-]+)", text, re.I | re.M)
+    return m.group(1).lower() if m else None
+
+
+def table(text):
+    hdr, rows = None, []
+    for line in text.splitlines():
+        if not line.lstrip().startswith("|"):
+            if hdr and rows:
+                break
+            hdr = None
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if hdr is None:
+            low = [c.lower() for c in cells]
+            if any("gpio" in c for c in low) and any("direction" in c for c in low):
+                hdr = low
+            continue
+        if set(line.strip()) <= set("|-: "):
+            continue
+        rows.append(dict(zip(hdr, cells)))
+    return rows
+
+
+def main() -> int:
+    path = sys.argv[1] if len(sys.argv) > 1 else "reference/electronics_spec.md"
+    text = open(path, encoding="utf-8").read()
+    chip = field(text, "MCU family")
+    wifi = field(text, "Wi-Fi used") in ("yes", "y", "true")
+    rows = table(text)
+    if not rows:
+        print(f"FAIL {path}: no pin table (header needs 'GPIO' and 'Direction' columns)")
+        return 1
+    c = CHIPS.get(chip or "")
+    if not c:
+        print(f"INFO MCU family '{chip}' has no built-in rules; only duplicate/tag checks run. "
+              "Check strapping/boot pins against the chip datasheet manually.")
+    fails = warns = 0
+    used = {}
+    for r in rows:
+        signal = next((v for k, v in r.items() if "signal" in k or "function" in k), "?")
+        gcell = next(v for k, v in r.items() if "gpio" in k)
+        direction = next((v for k, v in r.items() if "direction" in k), "").lower()
+        notes = " ".join(v for k, v in r.items() if "note" in k).lower()
+        tag = next((v for k, v in r.items() if k in ("tag", "confidence")), "")
+        m = re.search(r"(\d+)", gcell)
+        if not m:
+            continue  # power/GND rows
+        g = int(m.group(1))
+        where = f"GPIO{g} ({signal})"
+
+        def F(msg):
+            nonlocal fails
+            fails += 1
+            print(f"FAIL {where}: {msg}")
+
+        def W(msg):
+            nonlocal warns
+            warns += 1
+            print(f"WARN {where}: {msg}")
+
+        if g in used and used[g] != signal and "shared" not in notes:
+            F(f"also assigned to {used[g]} (mark 'shared' in Notes if intentional, e.g. a bus)")
+        used.setdefault(g, signal)
+        if tag and tag.upper() not in ("VERIFIED", "MEASURED", "ESTIMATED", "ASSUMED", "UNKNOWN"):
+            W(f"unknown tag '{tag}'")
+        if not c:
+            continue
+        if g > c["max"]:
+            F(f"{chip} has no GPIO{g}")
+        if g in c["flash"]:
+            F("connected to SPI flash on modules; do not use")
+        if g in c["flash_psram_maybe"]:
+            W("used by flash/PSRAM on some modules; check your exact module variant")
+        if g in c["input_only"] and "out" in direction:
+            F("input-only pin used as output")
+        if g in c["strap"]:
+            if "boot" in notes or "strap" in notes:
+                W("strapping pin; Notes acknowledge boot level — confirm the attached circuit can't pull it the wrong way at reset")
+            else:
+                W("strapping pin; add a Notes entry stating the required boot level and why the circuit is safe")
+        if g in c["adc2"] and re.search(r"adc|analog", (signal + " " + direction + " " + notes).lower()):
+            if c["adc2_wifi_conflict"] and wifi:
+                F("ADC2 pin can't be read while Wi-Fi is active; use an ADC1 pin")
+            elif c["adc2_wifi_conflict"] is None:
+                W("ADC2 pin; check the ESP-IDF ADC hardware limitations for this chip before relying on it with Wi-Fi")
+        if g in c["debug"]:
+            W(f"{c['debug'][g]} — using it disables that function")
+    print(f"\nRESULT: {'FAIL' if fails else 'PASS'} ({fails} fail, {warns} warn, {len(used)} GPIOs, chip={chip}, wifi={wifi})")
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

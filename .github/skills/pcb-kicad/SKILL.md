@@ -1,27 +1,33 @@
 ---
 name: pcb-kicad
-description: Custom PCB design specialist for KiCad, design-for-manufacturing (DFM), and PCBWay/JLCPCB fabrication exports. Use only when designing a custom PCB rather than wiring off-the-shelf breakout modules.
+description: Custom PCB design in KiCad with DFM rules and PCBWay/JLCPCB fabrication outputs. Use only when a custom PCB, carrier board, shield or breakout is needed instead of wiring off-the-shelf modules — e.g. "design a PCB", "KiCad", "schematic", "Gerbers", "order boards", "PCBWay", "JLCPCB", "trace width", "DRC". Runs kicad-cli ERC/DRC and exports Gerbers, drill, position, BOM and STEP.
 ---
 
 # Skill: Custom PCB Design & Fabrication (KiCad)
 
-## Core Philosophy
-Prefer **KiCad** (open-source, industry standard) for custom carrier boards and shields. Default to **2-layer FR-4 (1.6 mm)** targeting **PCBWay** as the primary fab house (with **JLCPCB** as an optional alternative).
+**Inputs:** `reference/electronics_spec.md` (pin table, power budget, connectors, keep-outs), `reference/sources.md` (footprints, datasheets), `reference/design_spec.md` (board outline and button/LED positions if they face the user).
+**Outputs:** `pcb/<name>.kicad_pro/.kicad_sch/.kicad_pcb`; `export/pcb/` (Gerber zip, BOM CSV, position CSV, ERC/DRC reports); `export/<name>_pcb.step`.
+**Done when:** `kicad_checks.sh` passes with zero ERC/DRC violations and the user has reviewed the Gerbers in a viewer.
 
-## DIY & Assembly Split
-- **Bare Board + Hand Solder:** Use **0805** (or larger) SMD passives and standard 2.54 mm headers/JST connectors so the board is easy to hand-solder at home.
-- **Partial Turnkey SMD (PCBWay):** Populate exact **MPN / Supplier / Part Number** fields on every KiCad schematic symbol to avoid quote delays or unwanted substitutions. Leave through-hole headers/connectors unpopulated (`DNP`) for home soldering—and **always manually verify the exported BOM CSV** so `DNP` parts aren't accidentally included.
+## Defaults
+- KiCad 8 or 9; 2-layer FR-4, 1.6 mm, PCBWay first, JLCPCB as alternative.
+- DRC rules: start from [reference/fab_capabilities.md](reference/fab_capabilities.md) (verified fab minimums + suggested hobby margins). Set them in Board Setup → Design Rules before routing.
+- Hand assembly: 0805 or larger passives, SOIC/SOT-23 or larger ICs, 2.54 mm headers and JST connectors. Warn before QFN/0402 or anything that needs reflow.
+- Turnkey/partial assembly: fill MPN and supplier part number fields on every symbol; mark home-soldered parts DNP and confirm they are absent from the BOM and position CSVs.
 
-## Design & Layout Rules
-1. **Schematic First:** Validate power rails, decoupling capacitors (100 nF near every IC VCC pin), pull-up/pull-down resistors (e.g., ESP32 `EN`/`IO0`/strapping pins), and reverse-polarity or ESD protection on USB/external inputs.
-2. **DFM Defaults (2-layer):**
-   - Minimum trace width / clearance: **>= 0.15 mm (6 mil)** for signals; size power traces for current draw + margin (e.g., >= 0.5–1.0 mm for 5V/3.3V rails).
-   - Continuous ground pour on the bottom layer with stitching vias where needed.
-   - **RF Keep-Out:** Zero copper pours, traces, or mounting holes directly under ESP32 PCB/ceramic antennas.
-3. **Mechanical Handoff:** Export a **STEP 3D model** of the populated PCB into `export/` so `cad-freecad` and `render-blender` can verify enclosure clearances and render it directly in `exploded_view.png`.
+## Design rules
+1. **Schematic first:** a 100 nF decoupling cap at each IC supply pin plus bulk capacitance per the datasheet; pull-ups/downs on strapping/boot pins per `electronics_spec.md`; reverse polarity and ESD on external connectors.
+2. **Power traces:** `python3 .github/skills/pcb-kicad/scripts/trace_width.py <amps> --rise 10` (IPC-2221, same formula as KiCad 8/9's calculator). Use the real current from the power budget. Newer KiCad builds document an IPC-2152-based calculator; if yours differs, use the wider result.
+3. **Ground:** continuous ground pour on the bottom layer, stitching vias near layer changes.
+4. **Antenna:** no copper, pours, traces or mounting holes in the module's antenna keep-out (from `electronics_spec.md`, sourced from the module datasheet). Put the antenna at the board edge or past it, as the module vendor recommends.
+5. **Mechanical:** take board outline, mounting holes and connector positions from the enclosure plan; export STEP so `cad-freecad` can check interference.
 
-## Fabrication Checklist (`export/pcb/`)
-Before ordering on PCBWay:
-- ERC (Electrical Rules Check) and DRC (Design Rules Check) pass with zero unresolved errors.
-- Export via **PCBWay Fabrication Toolkit for KiCad** (local zip of Gerber + Drill, BOM CSV, and Pick-and-Place/POS CSV) or standard `File -> Plot` + `Generate Drill Files` + `Fabrication Outputs`.
-- Inspect the Gerber zip in KiCad's **GerbView** (or PCBWay's online viewer) and verify `DNP` exclusions and total quantities in the BOM CSV.
+## Verify
+```sh
+bash .github/skills/pcb-kicad/scripts/kicad_checks.sh pcb/<name>
+```
+Runs `kicad-cli sch erc`, `pcb drc --schematic-parity`, then exports Gerbers, Excellon drill (separate PTH/NPTH + map), position CSV (mm, both sides), BOM CSV and STEP (`--subst-models --no-dnp`), and zips the Gerbers. Exit 2 = kicad-cli missing (say the check was skipped). After it passes, open the zip in GerbView or the fab's online viewer. The PCBWay KiCad plugin is an alternative export path; this script is the scripted one.
+
+## Stop and ask when
+- A footprint isn't `VERIFIED` against the part's datasheet land pattern.
+- The design needs parts that can't be hand-soldered, or assembly service choices (who solders what).

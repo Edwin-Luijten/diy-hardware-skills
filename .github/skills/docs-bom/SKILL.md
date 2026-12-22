@@ -1,23 +1,35 @@
 ---
 name: docs-bom
-description: Project scaffolding, concise builder README.md, and supplier-ready BOM.md with AliExpress/hobbyist sourcing.
+description: Project scaffolding plus the builder-facing README.md and supplier-ready BOM.md. Use when starting a new project folder, or when the user asks for a README, build guide, instructions, parts list, BOM, shopping list, sourcing, AliExpress/Tinytronics/Reichelt links, or "document this project". Checks that every linked image exists and every BOM row has a verified link or a search term.
 ---
 
 # Skill: Scaffolding, README & BOM
 
-## 1. Scaffold Layout
-Ensure `cad/`, `pcb/`, `export/`, `export/pcb/`, `reference/`, `render/`, and `docs/` exist.
+**Inputs:** all hand-off files in `reference/`, `export/` part list, `render/` and `docs/` images, `reference/fit_log.md` and `print-prep` results (tested settings).
+**Outputs:** folder scaffold; `README.md` from [templates/README.md](templates/README.md); `BOM.md` from [templates/BOM.md](templates/BOM.md).
+**Done when:** `check_docs.py` passes.
 
-## 2. Concise Builder `README.md`
-Write strictly for someone **building the project** (clear, scannable, no fluff):
-1. **Overview** — 1–2 sentences + hero embed `![Exploded View](render/exploded_view.png)`.
-2. **Tools Required** — e.g., soldering iron, brass insert tip, hex keys, wire strippers.
-3. **Print Settings** — Material, nozzle, layer height, walls, infill, supports, orientation.
-4. **Parts Summary** — Quick list keyed by exploded-view letters (`A`, `B`, `C`...) linking to `[BOM.md](BOM.md)` for full specs and shop links.
-5. **Assembly Steps** — Numbered steps embedding `docs/step_01.png`, `docs/step_02.png`, ... plus a link to `docs/assembly_sheet.png`.
-6. **Parametric Tweaks** — Key `PARAMS` variables in `cad/` to adjust clearances/fit.
+## 1. Scaffold
+Create `cad/ pcb/ export/ export/mesh/ export/pcb/ reference/ firmware/ render/ docs/` (add `.gitkeep` to empty ones). Copy hand-off templates from the owning skills only when that skill runs.
 
-## 3. Separate `BOM.md`
-Group into three Markdown tables: **3D-Printed Parts**, **Fasteners & Mechanical**, and **Electronics & Wiring**.
-Columns: `Code | Item / Exact Spec | Qty | Est. Source / Search Term | Notes`
-- **Link Integrity Rule:** Never invent or guess product URLs. Only include verified URLs; otherwise give exact copy-paste search terms for **AliExpress** (default budget option) and optional EU fast-shipping shops (Tinytronics, Kiwi Electronics, Reichelt).
+## 2. README.md (for the person building it)
+Overview + exploded view, tools, print settings, parts summary keyed by BOM codes, numbered assembly steps with `docs/step_NN.png`, firmware flashing in 2–3 lines, and which `PARAMS` to tweak for fit. Short and scannable.
+- **Print settings** carry a Status: `tested` (printed and fitted; say on which printer and when) or `suggested` (not yet printed).
+- Don't link images that haven't been rendered yet; render first or leave the step text-only.
+
+## 3. BOM.md
+Three tables: 3D-printed parts, fasteners & mechanical, electronics & wiring. Purchasable rows have `Source | Tag | Checked | Price (date)` columns.
+- **Links:** include a URL only if a tool opened it this session (`VERIFIED`, with the date in `Checked`). Otherwise write `Search: <exact term>` for AliExpress, plus an EU shop (Tinytronics, Kiwi Electronics, Reichelt) where useful. Never construct shop URLs.
+- **Specs:** exact, matching `sources.md` (e.g. insert OD × length and hole size, not "M3 insert").
+- **Prices:** optional; only with the date seen, e.g. `€2.10 (2026-12-22)`.
+- Carry `ESTIMATED`/`ASSUMED` tags through; the builder needs to know what's unconfirmed.
+
+## Verify
+```sh
+python3 .github/skills/docs-bom/scripts/check_docs.py            # offline checks
+python3 .github/skills/docs-bom/scripts/check_docs.py --online   # also fetch each URL
+```
+Shops often return 403 to scripts; treat that as "check by hand", not as verified.
+
+## Stop and ask when
+- A part has no exact spec in `sources.md`/`electronics_spec.md` — go back to `research-refs` rather than writing a vague BOM line.

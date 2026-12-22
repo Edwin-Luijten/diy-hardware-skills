@@ -1,20 +1,30 @@
 ---
 name: ee-esp32
-description: Embedded electronics and microcontroller integration engineer. Use when selecting boards, sensors, actuators, power, wiring, or connectors for DIY enclosures.
+description: Embedded electronics and microcontroller integration for any DIY build (ESP32/S3/C3, RP2040, Arduino-class boards, sensors, displays, motors, relays, LEDs, batteries). Use when choosing boards or modules, assigning GPIO pins, checking strapping/boot pins, sizing power supplies or batteries, wiring connectors, or defining antenna/sensor keep-outs. Writes reference/electronics_spec.md and checks the pin map.
 ---
 
-# Skill: DIY Embedded & Electronics Integration
+# Skill: DIY Electronics & MCU Integration
 
-## Role
-Design reliable, **hand-solderable** electronics layouts using readily available off-the-shelf modules (ESP32/RP2040/Arduino-class dev boards, sensor breakouts, power regulators, displays, actuators, or batteries) rather than custom SMD PCBs unless specifically requested.
+**Inputs:** `reference/project_brief.md`, `reference/sources.md` (exact board variants, datasheets).
+**Output:** `reference/electronics_spec.md` from [templates/electronics_spec.md](templates/electronics_spec.md).
+**Done when:** `check_pins.py` passes, the power budget has a source per load, every module has an envelope row with a STEP path or `UNKNOWN`, and keep-outs cite their source.
 
-## Rules & Constraints
-1. **Soldering Reality Check:** Prefer standard 2.54 mm pin headers, JST-PH/XH or Dupont connectors, screw/lever terminals, or perfboard. Warn the user before suggesting fine-pitch SMD soldering.
-2. **Mechanical Handoff (`reference/electronics_spec.md`):** Before CAD begins, write a concise spec containing:
-   - Exact PCB/module dimensions, mounting hole coordinates, and standoff heights
-   - Top and bottom component clearance (include solder joints, pin headers, tall capacitors, heatsinks, and battery swelling margin if using LiPo)
-   - **Connector bend radii & plug clearance** (power/data ports, JST/Dupont housings, heat-shrink, external cable exits)
-   - **RF / Sensor Keep-Out Zones:** Keep metal fasteners, brass inserts, and thick infill clear of wireless antennas (Wi-Fi/BLE/Zigbee); preserve clear paths for optical, environmental (temp/humidity), or acoustic sensors
-   - Wire routing channels, strain relief points, and thermal venting where power dissipation warrants it
-3. **Electrical Sanity Check:** Verify logic levels (e.g., 3.3V vs 5V), total current budget (including peak/startup spikes), power supply/battery sizing, fuse/polarity protection, and safe separation if mixing mains AC with low-voltage DC.
-4. **Sourcing:** Favor common, well-documented, inexpensive modules widely stocked on AliExpress (with standard names/part numbers) and backed up by hobbyist shops (e.g., Tinytronics, Kiwi Electronics, Reichelt).
+## Rules
+1. **Hand-solderable first:** 2.54 mm headers, JST-PH/XH or Dupont, screw/lever terminals, perfboard, breakout modules. Warn before anything fine-pitch. Suggest `pcb-kicad` only if wiring gets unmanageable or the brief asks for it.
+2. **Pins:** fill the pin table and run the checker. Chip gotchas with sources are in [reference/mcu_gotchas.md](reference/mcu_gotchas.md); load it when assigning pins.
+3. **Power budget:** list every load with typical and peak current from its datasheet (`VERIFIED`) or a measurement (`MEASURED`). Include Wi-Fi TX peaks, motor stall, LED strips at full white. Size the supply/regulator with margin and show battery runtime maths.
+4. **Antenna keep-out:** copy it from the module datasheet or the vendor's hardware design guide and cite the section. If the vendor gives none, mark it `ASSUMED` and say so. Keep screws, inserts, wiring and dense infill out of it.
+5. **Mechanical hand-off:** envelopes (bare L/W/H matching the STEP model), mounting holes, top/bottom clearance (solder joints, header pins, tall caps, LiPo swelling room), plug bodies and cable bend room, sensor air/light paths, heat sources.
+6. **Safety:** logic levels (3.3 V vs 5 V), reverse polarity and fusing on external power, ESD on exposed connectors. Mains only through a certified, enclosed module, with the separation stated; ask the user to confirm they're comfortable with mains work.
+7. **Sourcing:** common, documented modules from AliExpress plus an EU hobby shop. Name the exact variant (sources.md row), not a family.
+
+## Verify
+```sh
+python3 .github/skills/ee-esp32/scripts/check_pins.py reference/electronics_spec.md
+```
+Flags flash/PSRAM pins, input-only pins used as outputs, ADC2 + Wi-Fi (ESP32 classic), strapping pins without a boot-level note, USB/JTAG/UART pins, duplicate GPIOs and bad tags. Supports `esp32`, `esp32s3`, `esp32c3`; other MCUs get duplicate/tag checks only.
+
+## Stop and ask when
+- The user's exact board variant is unknown (clone pinouts differ).
+- Peak current is unknown for a load that could brown out the supply.
+- Mains voltage or LiPo charging is involved.
