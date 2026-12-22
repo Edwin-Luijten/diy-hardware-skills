@@ -32,6 +32,8 @@ Every number, pin, part and link carries a tag — `VERIFIED`, `MEASURED`, `ESTI
 
 Scripts need only the named tool (FreeCAD/Blender scripts use their bundled Python; others use the Python standard library). If a tool isn't installed, the skill reports the check as skipped.
 
+Regression tests for the check scripts live in `<skill>/tests/` (`test_check_pins.py`, `test_kicad_checks.sh` and `test_slice_check.sh` use fakes and need no CAD tools; `test_validate_freecad.sh` needs freecadcmd). Run them after editing a script.
+
 ## Naming Convention
 Put generator scripts in `cad/` as `<part>_freecad.py` and `<scene>_blender.py` so the path-scoped rules in `.github/instructions/` apply automatically.
 

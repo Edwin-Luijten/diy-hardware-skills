@@ -32,7 +32,7 @@ freecadcmd .github/skills/cad-freecad/scripts/validate_freecad.py --pass \
 ```
 - freecadcmd forwards **one** token after `--pass`, so quote all arguments together.
 - Checks: `isValid`, positive volume, fits the build volume in some orientation, sampled wall thickness (heuristic; WARN only), closed manifold STL, interference volume, module STEP bbox vs `electronics_spec.md` L/W/H, and PARAMS tags.
-- Add `--final` before a final print: it fails on any `ESTIMATED`/`ASSUMED`/`UNKNOWN` PARAMS value. Clearances become `MEASURED` through `fit-check`.
+- Add `--final` before a final print. It fails closed: it needs both `--params` and `--spec` (`--spec none` only if there are no bought modules), and fails on any `ESTIMATED`/`ASSUMED`/`UNKNOWN`/untagged PARAMS value and on any envelope row with no STEP, `UNKNOWN`/non-numeric L/W/H, or a tag other than `VERIFIED`/`MEASURED`. Without `--final` these envelope gaps are WARNs. Clearances become `MEASURED` through `fit-check`.
 - Cross-check meshes in the slicer too (`print-prep`); FreeCAD's mesh checker can be stricter than slicers.
 
 ## Stop and ask when

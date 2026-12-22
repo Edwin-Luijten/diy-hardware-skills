@@ -14,9 +14,13 @@ Options (all optional):
                            exported in assembled position (repeatable). Fails if > 0.01 mm³.
   --spec FILE              electronics_spec.md: compare each "Envelope" row's STEP
                            bounding box with its L/W/H (sorted) within --spec-tol.
+                           Use "--spec none" only if the project has no bought modules.
   --spec-tol MM            Tolerance for --spec (default 0.5).
   --params FILE            A cad/*_freecad.py: check every PARAMS entry has a tag.
-  --final                  With --params: fail on ESTIMATED/ASSUMED/UNKNOWN/untagged.
+  --final                  Fail closed before a final print: requires --params and --spec;
+                           fails on ESTIMATED/ASSUMED/UNKNOWN/untagged PARAMS and on envelope
+                           rows with no STEP, UNKNOWN/non-numeric L/W/H, or a non-VERIFIED/
+                           MEASURED tag (these are WARN without --final).
 
 Exit code 0 = all checks passed, 1 = at least one FAIL.
 """
@@ -171,10 +175,17 @@ def check_interference(a, b):
         out("OK   " + msg)
 
 
-def check_spec(spec, tol):
+def check_spec(spec, tol, final):
     """Rows in a table whose header has 'STEP' plus L, W, H columns."""
+    def gap(msg):
+        (fail if final else lambda m: out("WARN " + m))(msg + (" — required for --final" if final else ""))
+
+    if not os.path.exists(spec):
+        fail(f"spec: {spec} not found")
+        return
     text = open(spec, encoding="utf-8").read().splitlines()
     hdr = None
+    rows = 0
     base = os.path.dirname(os.path.abspath(spec))
     for line in text:
         if not line.startswith("|"):
@@ -188,17 +199,23 @@ def check_spec(spec, tol):
             continue
         if set(line) <= set("|-: "):
             continue
-        row = dict(zip(hdr, cells))
+        row = dict(zip(hdr, cells + [""] * (len(hdr) - len(cells))))
+        rows += 1
+        label = next(iter(row.values())) or f"row {rows}"
         step = next((v for k, v in row.items() if "step" in k), "").strip("` ")
-        if not step or step.upper() in ("-", "N/A"):
+        tag = next((v for k, v in row.items() if k in ("tag", "confidence")), "").strip("` ").upper()
+        if tag not in ("VERIFIED", "MEASURED"):
+            gap(f"spec row '{label}': L/W/H tag is '{tag or 'missing'}', not VERIFIED/MEASURED")
+        if not step or step.upper() in ("-", "—", "N/A", "NONE"):
+            gap(f"spec row '{label}': no STEP model — envelope not checked")
             continue
         if "UNKNOWN" in step.upper():
-            out(f"WARN spec row '{next(iter(row.values()))}': no STEP model yet (UNKNOWN) — not checked")
+            gap(f"spec row '{label}': no STEP model yet (UNKNOWN) — envelope not checked")
             continue
         try:
             want = sorted(float(row[k]) for k in row if k.split()[0] in ("l", "w", "h"))
         except ValueError:
-            out(f"SKIP spec row {step}: non-numeric L/W/H")
+            gap(f"spec row '{label}': non-numeric L/W/H — envelope not checked")
             continue
         p = step if os.path.exists(step) else os.path.join(base, "..", step)
         if not os.path.exists(p):
@@ -212,6 +229,8 @@ def check_spec(spec, tol):
             fail(msg + " — model or datasheet reading is wrong")
         else:
             out("OK   " + msg)
+    if rows == 0:
+        gap(f"spec {spec}: no envelope table (header with STEP, L, W, H) or no rows")
 
 
 def check_params(path, final):
@@ -251,8 +270,12 @@ def main():
             out(f"SKIP {f}: unsupported type")
     for a, b in opt["inter"]:
         check_interference(a, b)
-    if opt["spec"]:
-        check_spec(opt["spec"], opt["tol"])
+    if opt["final"] and not opt["params"]:
+        fail("--final needs --params cad/<part>_freecad.py")
+    if opt["final"] and not opt["spec"]:
+        fail("--final needs --spec reference/electronics_spec.md (or --spec none if there are no bought modules)")
+    if opt["spec"] and opt["spec"].lower() != "none":
+        check_spec(opt["spec"], opt["tol"], opt["final"])
     if opt["params"]:
         check_params(opt["params"], opt["final"])
     out(f"\nRESULT: {'FAIL (' + str(len(fails)) + ')' if fails else 'PASS'}")

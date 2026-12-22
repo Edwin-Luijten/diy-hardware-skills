@@ -22,7 +22,7 @@ description: Embedded electronics and microcontroller integration for any DIY bu
 ```sh
 python3 .github/skills/ee-esp32/scripts/check_pins.py reference/electronics_spec.md
 ```
-Flags flash/PSRAM pins, input-only pins used as outputs, ADC2 + Wi-Fi (ESP32 classic), strapping pins without a boot-level note, USB/JTAG/UART pins, duplicate GPIOs and bad tags. Supports `esp32`, `esp32s3`, `esp32c3`; other MCUs get duplicate/tag checks only.
+Flags flash/PSRAM pins, input-only pins used as outputs, ADC2 + Wi-Fi (ESP32 classic), strapping pins without a boot-level note, USB/JTAG/UART pins, duplicate GPIOs, missing/unknown tags, and GPIO cells that aren't exactly one pin (power rows: `GND`/`3V3`/`5V`/`VIN`/`EN`). ADC use is detected from any column, including Peripheral / net. Supports `esp32`, `esp32s3`, `esp32c3`; other MCUs get duplicate/tag checks only.
 
 ## Stop and ask when
 - The user's exact board variant is unknown (clone pinouts differ).

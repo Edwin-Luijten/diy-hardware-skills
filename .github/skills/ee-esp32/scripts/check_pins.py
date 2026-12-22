@@ -5,7 +5,9 @@ Usage: python3 check_pins.py [reference/electronics_spec.md]
 
 Reads "MCU family: esp32|esp32s3|esp32c3|other" and "Wi-Fi used: yes|no" lines and the
 table whose header contains "GPIO" and "Direction". FAIL = will not work / breaks boot
-or flash; WARN = works only with care (document it in the Notes column).
+or flash, or the row is malformed or untagged; WARN = works only with care (document it in
+the Notes column). GPIO cells must be one pin ("GPIO21", "IO21" or "21"); power rows use
+GND/3V3/5V/VIN/EN in the GPIO cell, or leave it "-" with power/GND in Signal or Direction.
 Pin data: ESP-IDF stable GPIO pages + ESP32/S3/C3 datasheets "Boot Configurations",
 checked 2026-12-22:
   https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html
@@ -50,6 +52,12 @@ CHIPS = {
 }
 
 
+TAGS = ("VERIFIED", "MEASURED", "ESTIMATED", "ASSUMED", "UNKNOWN")
+GPIO_RE = re.compile(r"^\s*(?:gpio|io)?\s*(\d+)\s*$", re.I)
+POWER_RE = re.compile(r"^\s*(gnd|ground|vss|3v3|3\.3\s*v|5\s*v|vin|vbus|vcc|vdd|bat|en|chip_pu|rst|reset)\s*$", re.I)
+POWER_WORD = re.compile(r"\b(gnd|ground|3v3|3\.3\s*v|5\s*v|vin|vbus|power)\b", re.I)
+
+
 def field(text, name):
     m = re.search(rf"^\W*{name}\W*:\s*\**\s*([\w-]+)", text, re.I | re.M)
     return m.group(1).lower() if m else None
@@ -71,7 +79,7 @@ def table(text):
             continue
         if set(line.strip()) <= set("|-: "):
             continue
-        rows.append(dict(zip(hdr, cells)))
+        rows.append(dict(zip(hdr, cells + [""] * (len(hdr) - len(cells)))))
     return rows
 
 
@@ -89,16 +97,24 @@ def main() -> int:
         print(f"INFO MCU family '{chip}' has no built-in rules; only duplicate/tag checks run. "
               "Check strapping/boot pins against the chip datasheet manually.")
     fails = warns = 0
+    if not any(k in ("tag", "confidence") for k in rows[0]):
+        fails += 1
+        print(f"FAIL {path}: pin table has no Tag column ({', '.join(TAGS)})")
     used = {}
     for r in rows:
         signal = next((v for k, v in r.items() if "signal" in k or "function" in k), "?")
         gcell = next(v for k, v in r.items() if "gpio" in k)
         direction = next((v for k, v in r.items() if "direction" in k), "").lower()
         notes = " ".join(v for k, v in r.items() if "note" in k).lower()
-        tag = next((v for k, v in r.items() if k in ("tag", "confidence")), "")
-        m = re.search(r"(\d+)", gcell)
+        tag_key = next((k for k in r if k in ("tag", "confidence")), None)
+        tag = r.get(tag_key, "") if tag_key else ""
+        m = GPIO_RE.match(gcell)
         if not m:
-            continue  # power/GND rows
+            if POWER_RE.match(gcell) or (gcell in ("", "-", "—", "n/a", "N/A") and POWER_WORD.search(signal + " " + direction)):
+                continue  # explicit power/GND/EN rows
+            fails += 1
+            print(f"FAIL row '{signal}': GPIO '{gcell}' is not one pin like 'GPIO21' (power rows: write GND/3V3/5V/VIN/EN)")
+            continue
         g = int(m.group(1))
         where = f"GPIO{g} ({signal})"
 
@@ -115,8 +131,12 @@ def main() -> int:
         if g in used and used[g] != signal and "shared" not in notes:
             F(f"also assigned to {used[g]} (mark 'shared' in Notes if intentional, e.g. a bus)")
         used.setdefault(g, signal)
-        if tag and tag.upper() not in ("VERIFIED", "MEASURED", "ESTIMATED", "ASSUMED", "UNKNOWN"):
-            W(f"unknown tag '{tag}'")
+        if tag_key is None:
+            pass  # reported once above
+        elif not tag:
+            F("missing tag")
+        elif tag.upper() not in TAGS:
+            F(f"unknown tag '{tag}' (use one of {', '.join(TAGS)})")
         if not c:
             continue
         if g > c["max"]:
@@ -132,7 +152,8 @@ def main() -> int:
                 W("strapping pin; Notes acknowledge boot level — confirm the attached circuit can't pull it the wrong way at reset")
             else:
                 W("strapping pin; add a Notes entry stating the required boot level and why the circuit is safe")
-        if g in c["adc2"] and re.search(r"adc|analog", (signal + " " + direction + " " + notes).lower()):
+        context = " ".join(v for k, v in r.items() if k not in ("tag", "confidence") and "gpio" not in k).lower()
+        if g in c["adc2"] and re.search(r"\badc|analog", context):
             if c["adc2_wifi_conflict"] and wifi:
                 F("ADC2 pin can't be read while Wi-Fi is active; use an ADC1 pin")
             elif c["adc2_wifi_conflict"] is None:

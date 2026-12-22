@@ -17,10 +17,29 @@ for stl in "$@"; do
   info="$("$ORCA" --info "$stl" 2>&1)"
   size="$(echo "$info" | awk -F' = ' '/^size_[xyz]/{printf "%s%.1f", (n++?" x ":""), $2}')"
   if ! echo "$info" | grep -q "manifold = yes"; then echo "FAIL $stl: not manifold per OrcaSlicer"; fails=$((fails+1)); fi
+  rm -f "$out/plate_1.statistics.json" "$out/plate_1.gcode"  # never read a previous run's results
   if "$ORCA" --slice 0 --arrange 1 --load-settings "$M;$P" --load-filaments "$F" \
        --export-statistics --outputdir "$out" "$stl" > "$out/orca.log" 2>&1; then
-    stats="$(python3 -c "import json,sys;s=json.load(open(sys.argv[1]))['summary'];print(f\"{s['time']/60:.0f} min, {s['weight']:.1f} g, {s['layer_count']} layers\")" "$out/plate_1.statistics.json" 2>/dev/null)"
-    echo "OK   $stl: $size mm, $stats"
+    if stats="$(python3 - "$out/plate_1.statistics.json" 2>&1 <<'PY'
+import json, sys
+p = sys.argv[1]
+try:
+    s = json.load(open(p))["summary"]
+    t, w, n = (s[k] for k in ("time", "weight", "layer_count"))
+except FileNotFoundError:
+    sys.exit("no plate_1.statistics.json written")
+except (ValueError, KeyError, TypeError) as e:
+    sys.exit(f"plate_1.statistics.json unreadable or missing summary.time/weight/layer_count ({type(e).__name__}: {e})")
+if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (t, w, n)) or t <= 0 or n <= 0 or w < 0:
+    sys.exit(f"plate_1.statistics.json has implausible values: time={t!r} weight={w!r} layer_count={n!r}")
+print(f"{t/60:.0f} min, {w:.1f} g, {n} layers")
+PY
+)"; then
+      echo "OK   $stl: $size mm, $stats"
+    else
+      echo "FAIL $stl: OrcaSlicer exited 0 but $stats; see $out/orca.log"
+      fails=$((fails+1))
+    fi
   else
     echo "FAIL $stl: slicing failed, see $out/orca.log: $(grep -v '^$' "$out/orca.log" | tail -2 | tr '\n' ' ')"
     fails=$((fails+1))

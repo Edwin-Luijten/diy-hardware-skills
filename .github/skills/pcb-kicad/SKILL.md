@@ -6,7 +6,7 @@ description: Custom PCB design in KiCad with DFM rules and PCBWay/JLCPCB fabrica
 # Skill: Custom PCB Design & Fabrication (KiCad)
 
 **Inputs:** `reference/electronics_spec.md` (pin table, power budget, connectors, keep-outs), `reference/sources.md` (footprints, datasheets), `reference/design_spec.md` (board outline and button/LED positions if they face the user).
-**Outputs:** `pcb/<name>.kicad_pro/.kicad_sch/.kicad_pcb`; `export/pcb/` (Gerber zip, BOM CSV, position CSV, ERC/DRC reports); `export/<name>_pcb.step`.
+**Outputs:** `pcb/<name>.kicad_pro/.kicad_sch/.kicad_pcb`; `export/pcb/<name>-*` (Gerber zip + folder, BOM CSV, position CSV, ERC/DRC reports); `export/<name>_pcb.step`.
 **Done when:** `kicad_checks.sh` passes with zero ERC/DRC violations and the user has reviewed the Gerbers in a viewer.
 
 ## Defaults
@@ -26,7 +26,7 @@ description: Custom PCB design in KiCad with DFM rules and PCBWay/JLCPCB fabrica
 ```sh
 bash .github/skills/pcb-kicad/scripts/kicad_checks.sh pcb/<name>
 ```
-Runs `kicad-cli sch erc`, `pcb drc --schematic-parity`, then exports Gerbers, Excellon drill (separate PTH/NPTH + map), position CSV (mm, both sides), BOM CSV and STEP (`--subst-models --no-dnp`), and zips the Gerbers. Exit 2 = kicad-cli missing (say the check was skipped). After it passes, open the zip in GerbView or the fab's online viewer. The PCBWay KiCad plugin is an alternative export path; this script is the scripted one.
+Runs `kicad-cli sch erc`, `pcb drc --schematic-parity`, then exports Gerbers, Excellon drill (separate PTH/NPTH + map), position CSV (mm, both sides), BOM CSV and STEP (`--subst-models --no-dnp`), and zips the Gerbers. Every run exports into a fresh temp dir, so `export/pcb/<name>-gerbers.zip` only holds the current board's files; outputs are named per board. Exit 2 = kicad-cli missing (say the check was skipped). After it passes, open the zip in GerbView or the fab's online viewer. The PCBWay KiCad plugin is an alternative export path; this script is the scripted one.
 
 ## Stop and ask when
 - A footprint isn't `VERIFIED` against the part's datasheet land pattern.
