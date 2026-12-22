@@ -4,7 +4,7 @@
 Usage: python3 check_docs.py [--readme README.md] [--bom BOM.md] [--online]
 - README: every local link/image target exists; Print Settings rows say tested/suggested.
 - BOM: every purchasable row has a URL or "Search:" term, a valid tag, a YYYY-MM-DD
-  "Checked" date when it has a URL, and a date next to any price.
+  "Checked" date when it has a URL, a URL when tagged VERIFIED, and a date next to any price.
 - --online: fetch each URL and report HTTP status (shops often block bots: a 403
   means "check by hand", not "broken").
 Exit 1 on any FAIL.
@@ -79,6 +79,8 @@ def check_bom(path, online):
             urls.append((n, code, url.group(0)))
             if not DATE.search(row.get("checked", "")):
                 report("FAIL", f"{path}:{n} {code}: URL without a YYYY-MM-DD 'Checked' date")
+        elif tag == "VERIFIED":
+            report("FAIL", f"{path}:{n} {code}: VERIFIED needs an opened URL, not a search term")
         price = next((v for k, v in row.items() if k.startswith("price")), "")
         if re.search(r"\d", price) and not DATE.search(price):
             report("FAIL", f"{path}:{n} {code}: price without the date it was seen")
