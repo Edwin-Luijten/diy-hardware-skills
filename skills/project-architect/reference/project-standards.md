@@ -31,7 +31,7 @@ Create these directories in the target project only as needed or when explicitly
 - `cad/` — FreeCAD (`.FCStd`), Blender (`.blend`) and generator scripts. Name scripts `<part>_freecad.py` and `<scene>_blender.py` and follow the script rules linked by `cad-freecad` and `render-blender`.
 - `pcb/` — KiCad project (only with a custom PCB).
 - `export/` — Print-ready `.step`, `.stl`, `.3mf`; `export/mesh/` for render meshes; `export/pcb/` for fab outputs.
-- `reference/` — Datasheets, STEP models, `project_brief.md`, `sources.md`, `electronics_spec.md`, `design_spec.md`, `fit_log.md`.
+- `reference/` — Datasheets, STEP models, `project_brief.md`, optional `concept_sketch.svg`, `sources.md`, `electronics_spec.md`, `design_spec.md`, `fit_log.md`.
 - `firmware/` — ESPHome YAML or PlatformIO/Arduino project.
 - `render/` — Studio renders, `exploded_view.png`.
 - `docs/` — Assembly diagrams (`step_01.png`…, `assembly_sheet.png`).
@@ -40,7 +40,9 @@ Create these directories in the target project only as needed or when explicitly
 ## Pipeline & Skill Routing
 Load the matching installed skill before starting work. Each skill lists its inputs, outputs, verification step and when to stop and ask.
 
-1. Idea, trade-offs, requirements, budget → `project-architect`
+Start with the idea and constraints that affect the first decision. Sketch if useful, loop through targeted research if a missing fact affects the choice, then complete the brief after the user chooses a direction. Continue with the relevant research and electronics before detailing the design. Sketching is optional and doesn't replace fit or evidence checks.
+
+1. Idea, trade-offs, requirements, budget → `project-architect`; rough annotated layout and iteration → `concept-sketcher` *(optional, also usable directly)*
 2. Datasheets, dimensions, STEP models, pinouts → `research-refs`
 3. MCU/electronics selection, wiring, power, pin map → `ee-esp32`
 4. Custom PCB, KiCad, Gerbers, PCBWay/JLCPCB *(optional)* → `pcb-kicad`

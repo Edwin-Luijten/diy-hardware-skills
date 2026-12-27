@@ -1,6 +1,6 @@
 # DIY Hardware Skills
 
-**Go from a hardware idea to a build you can print, assemble and document at home.** DIY Hardware Skills is an [Agent Plugins 1.0](https://agent-plugins.org/) plugin for GitHub Copilot. Its 11 skills help you research real parts, design around them, check the result with engineering tools and write a guide someone else can build from.
+**Go from a hardware idea to a build you can print, assemble and document at home.** DIY Hardware Skills is an [Agent Plugins 1.0](https://agent-plugins.org/) plugin for GitHub Copilot. Its 12 skills help you sketch a concept, research real parts, design around them, and check and document the result.
 
 ## Quick start
 
@@ -15,7 +15,7 @@ copilot plugin install diy-hardware-skills@diy-hardware-skills
 
 Open a session in your **hardware project's folder**, not the plugin checkout. Try this prompt:
 
-> Use `project-architect` to plan a printable desktop enclosure for the ESP32 board and OLED module I already own. Ask me for the exact models and measurements you need. Write `reference/project_brief.md` and flag anything we need to verify before starting CAD.
+> Help me sketch a printable desktop enclosure for the ESP32 board and OLED module I already own. Ask only what would change the first sketch. Show me a rough annotated view so we can decide where the cable should exit before filling out the brief.
 
 You don't need to copy any skill files or install any CAD or firmware tools to start a brief. Install only the tools for the work you want to do.
 
@@ -23,12 +23,13 @@ You don't need to copy any skill files or install any CAD or firmware tools to s
 
 | Stage | Skills | What you get |
 | --- | --- | --- |
-| Define and research | [`project-architect`](skills/project-architect/SKILL.md), [`research-refs`](skills/research-refs/SKILL.md) | A project brief, datasheets, and sourced dimensions. |
+| Shape the idea | [`project-architect`](skills/project-architect/SKILL.md), optional [`concept-sketcher`](skills/concept-sketcher/SKILL.md) | A draft brief and a rough blueprint-style SVG you can revise together. |
+| Check what matters | [`research-refs`](skills/research-refs/SKILL.md) | Targeted facts to inform the sketch, then datasheets and dimensions for the chosen direction. |
 | Plan electronics | [`ee-esp32`](skills/ee-esp32/SKILL.md), optional [`pcb-kicad`](skills/pcb-kicad/SKILL.md) and [`firmware`](skills/firmware/SKILL.md) | Wiring and pin choices; custom PCB fabrication files or compiled firmware when needed. |
 | Design and test fit | [`industrial-design`](skills/industrial-design/SKILL.md), [`cad-freecad`](skills/cad-freecad/SKILL.md), [`fit-check`](skills/fit-check/SKILL.md) | A parametric model and test coupons, with measurements fed back into CAD. |
 | Prepare and document | [`print-prep`](skills/print-prep/SKILL.md), [`render-blender`](skills/render-blender/SKILL.md), [`docs-bom`](skills/docs-bom/SKILL.md) | Slicer checks, renders, an assembly guide, and a bill of materials. |
 
-Handoffs live in `reference/`. Files are written to your project in `cad/`, `pcb/`, `firmware/`, `export/`, `render/` and `docs/` only as needed; the plugin doesn't add placeholder folders.
+Choose a direction before completing `reference/project_brief.md`. Use `concept-sketcher` directly or skip it when a drawing won't change the decision. Handoffs live in `reference/`, including the optional `concept_sketch.svg`. Project folders are created only as needed; the plugin doesn't add placeholders.
 
 The [project standards](skills/project-architect/reference/project-standards.md) distinguish `VERIFIED` (checked against a source), `MEASURED` (checked on a real part), `ESTIMATED`, `ASSUMED` and `UNKNOWN`. Before a final print or order, critical values must be `VERIFIED` or `MEASURED`.
 
@@ -39,7 +40,7 @@ Choose one Copilot client. Everything else below is optional and used by specifi
 | Software and official install link | Skill | What was checked |
 | --- | --- | --- |
 | [GitHub Copilot app](https://docs.github.com/en/copilot/get-started/quickstart-copilot-app) | All | Marketplace steps follow GitHub's instructions; desktop installation wasn't tested here. |
-| [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli) | All | CLI 1.0.126-4 discovered all 11 skills via `--plugin-dir` and browsed the local marketplace. |
+| [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli) | All | CLI 1.0.126-4 smoke-tested with `--plugin-dir` and local marketplace browsing. |
 | [Python 3](https://www.python.org/downloads/) | `research-refs`, `ee-esp32`, `pcb-kicad`, `print-prep`, `render-blender`, `docs-bom` | Standard-library helpers cover source logs, pin checks, trace width, slicer stats, image checks and docs. The pin checker has a regression suite. |
 | [FreeCAD](https://www.freecad.org/download/) | `cad-freecad`, `fit-check` | 26.3: `freecadcmd` generated and validated STEP/STL exports and made tolerance coupons. |
 | [Blender](https://download.blender.org/release/) | `render-blender` | 5.2 LTS: headless rendering tested. FreeCAD and Blender scripts use the Python bundled with their apps. |

@@ -7,7 +7,7 @@ description: Industrial design for FDM-printed products — form language, propo
 
 Follow the [project standards](../project-architect/reference/project-standards.md). Read bundled templates relative to this installed `SKILL.md`; write the design spec in the target project.
 
-**Inputs:** `reference/project_brief.md`, `reference/electronics_spec.md` (envelopes, connectors, keep-outs, LEDs/buttons), `reference/sources.md`.
+**Inputs:** `reference/project_brief.md`, the chosen concept sketch if any, `reference/electronics_spec.md` (envelopes, connectors, keep-outs, LEDs/buttons), `reference/sources.md`.
 **Output:** `reference/design_spec.md` from [templates/design_spec.md](templates/design_spec.md). `cad-freecad` builds it, `print-prep` orients it, `render-blender` colours it.
 **Done when:** every section is filled or marked `UNKNOWN`, the FDM checklist is ticked, the user agreed the direction, and a mock-up print is recommended.
 
@@ -21,7 +21,7 @@ Follow the [project standards](../project-architect/reference/project-standards.
 7. **FDM reality.** Every decision must print on the user's printer: overhangs, bridges, minimum feature size, build volume. If a look needs supports on a visible face, change the look.
 
 ## Workflow
-1. Propose 2 directions in words (and optionally a quick neutral render later) with trade-offs; let the user pick.
+1. Develop the direction the user chose. If none is chosen, agree one before detailing the spec; offer alternatives only where a trade-off is still open. A sketch is not evidence of dimensions or fit.
 2. Fill `design_spec.md`: form, radius system, splits/seams, fasteners, interaction, CMF table (with the `Mesh file` names `cad-freecad` will export).
 3. Recommend a **low-detail mock-up print** (fast profile, no inserts) to check size, grip, reach and readability before detailed CAD.
 

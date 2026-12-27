@@ -26,6 +26,7 @@ One or two sentences: what it does and for whom.
 |---|---|---|---|
 
 ## Chosen Architecture
+- Concept sketch (optional link):
 - Enclosure style:
 - Electronics approach (MCU/module, breakouts vs custom PCB):
 - Power:
@@ -46,4 +47,4 @@ One or two sentences: what it does and for whom.
 | Q1 | | research-refs | open |
 
 ## Next Skill
-`research-refs`
+Link the relevant skill: `concept-sketcher` if exploring layout, `research-refs` for missing facts, or the next design or electronics skill when ready.
