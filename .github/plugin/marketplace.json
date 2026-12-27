@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "diy-hardware-skills",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "description": "DIY hardware and 3D printing skills, from project brief through assembly.",
       "source": "./"
     }

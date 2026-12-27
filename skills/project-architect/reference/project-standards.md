@@ -40,6 +40,8 @@ Create these directories in the target project only as needed or when explicitly
 ## Pipeline & Skill Routing
 Load the matching installed skill before starting work. Each skill lists its inputs, outputs, verification step and when to stop and ask.
 
+Use [`build-guide`](../../build-guide/SKILL.md) as an optional step-by-step coach across stages 1–11. It reads the actual handoffs and routes to the next specialist or bench task without adding a progress file.
+
 Start with the idea and constraints that affect the first decision. Sketch if useful, loop through targeted research if a missing fact affects the choice, then complete the brief after the user chooses a direction. Continue with the relevant research and electronics before detailing the design. Sketching is optional and doesn't replace fit or evidence checks.
 
 1. Idea, trade-offs, requirements, budget → `project-architect`; rough annotated layout and iteration → `concept-sketcher` *(optional, also usable directly)*

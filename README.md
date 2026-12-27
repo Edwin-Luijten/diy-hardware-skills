@@ -1,6 +1,6 @@
 # DIY Hardware Skills
 
-**Go from a hardware idea to a build you can print, assemble and document at home.** DIY Hardware Skills is an [Agent Plugins 1.0](https://agent-plugins.org/) plugin for GitHub Copilot. Its 12 skills help you sketch a concept, research real parts, design around them, and check and document the result.
+**Go from a hardware idea to a build you can print, assemble and document at home.** DIY Hardware Skills is an [Agent Plugins 1.0](https://agent-plugins.org/) plugin for GitHub Copilot. Its 13 skills help you sketch a concept, research real parts, design around them, and check and document the result.
 
 ## Quick start
 
@@ -15,7 +15,9 @@ copilot plugin install diy-hardware-skills@diy-hardware-skills
 
 Open a session in your **hardware project's folder**, not the plugin checkout. Try this prompt:
 
-> Help me sketch a printable desktop enclosure for the ESP32 board and OLED module I already own. Ask only what would change the first sketch. Show me a rough annotated view so we can decide where the cable should exit before filling out the brief.
+> Walk me through building a printable desktop enclosure for the ESP32 board and OLED module I already own. I'm new to this. Show me one step at a time, starting with what we'll need to decide before we sketch.
+
+[`build-guide`](skills/build-guide/SKILL.md) reads your project files when you start or return, checks what still needs evidence, and picks one next action. Choose beginner-friendly or concise coaching once; the preference stays in the project brief.
 
 You don't need to copy any skill files or install any CAD or firmware tools to start a brief. Install only the tools for the work you want to do.
 
@@ -23,6 +25,7 @@ You don't need to copy any skill files or install any CAD or firmware tools to s
 
 | Stage | Skills | What you get |
 | --- | --- | --- |
+| Any stage (optional) | [`build-guide`](skills/build-guide/SKILL.md) | A progress check and one next specialist or hands-on step, with readiness checks before ordering, printing, or power-up. |
 | Shape the idea | [`project-architect`](skills/project-architect/SKILL.md), optional [`concept-sketcher`](skills/concept-sketcher/SKILL.md) | A draft brief and a rough blueprint-style SVG you can revise together. |
 | Check what matters | [`research-refs`](skills/research-refs/SKILL.md) | Targeted facts to inform the sketch, then datasheets and dimensions for the chosen direction. |
 | Plan electronics | [`ee-esp32`](skills/ee-esp32/SKILL.md), optional [`pcb-kicad`](skills/pcb-kicad/SKILL.md) and [`firmware`](skills/firmware/SKILL.md) | Wiring and pin choices; custom PCB fabrication files or compiled firmware when needed. |
@@ -41,7 +44,7 @@ Choose one Copilot client. Everything else below is optional and used by specifi
 | --- | --- | --- |
 | [GitHub Copilot app](https://docs.github.com/en/copilot/get-started/quickstart-copilot-app) | All | Marketplace steps follow GitHub's instructions; desktop installation wasn't tested here. |
 | [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli) | All | CLI 1.0.126-4 smoke-tested with `--plugin-dir` and local marketplace browsing. |
-| [Python 3](https://www.python.org/downloads/) | `concept-sketcher`, `research-refs`, `ee-esp32`, `firmware`, `pcb-kicad`, `print-prep`, `render-blender`, `docs-bom` | Standard-library helpers cover sketch checks, source logs, ESP32 pin checks, firmware pin parity, trace width, slicer stats, image checks and docs. Each Python checker has a regression suite. |
+| [Python 3](https://www.python.org/downloads/) | `build-guide`, `concept-sketcher`, `research-refs`, `ee-esp32`, `firmware`, `pcb-kicad`, `print-prep`, `render-blender`, `docs-bom` | Standard-library helpers cover project status, sketch checks, source logs, ESP32 pin checks, firmware pin parity, trace width, slicer stats, image checks and docs. Each Python checker has a regression suite. |
 | [FreeCAD](https://www.freecad.org/download/) | `cad-freecad`, `fit-check` | 26.3: `freecadcmd` generated and validated STEP/STL exports and made tolerance coupons. |
 | [Blender](https://download.blender.org/release/) | `render-blender` | 5.2 LTS: headless rendering tested. FreeCAD and Blender scripts use the Python bundled with their apps. |
 | [KiCad](https://www.kicad.org/download/) | `pcb-kicad` | 10.0.9: ERC, DRC, Gerber/drill, BOM, position CSV and STEP ran end to end on a small board. `trace_width.py` matches the KiCad 10.0 calculator source (1 A, +10 °C, 35 µm: 0.300 mm). |
@@ -62,6 +65,7 @@ From a separate project, load the checkout with `copilot --plugin-dir "/absolute
 From this checkout, run the bundled regression checks:
 
 ```sh
+python3 skills/build-guide/tests/test_check_status.py
 python3 skills/concept-sketcher/tests/test_check_sketch.py
 python3 skills/research-refs/tests/test_fetch_ref.py
 python3 skills/ee-esp32/tests/test_check_pins.py
