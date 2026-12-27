@@ -28,7 +28,8 @@ TAGS = re.compile(r"\b(VERIFIED|MEASURED|ESTIMATED|ASSUMED|UNKNOWN)\b")
 PRESETS = {
     "electronics": set(),
     "mechanical": {"ee-esp32", "pcb-kicad", "firmware"},
-    "quick-print": {"concept-sketcher", "ee-esp32", "pcb-kicad", "industrial-design", "firmware", "render-blender"},
+    "quick-print": {"concept-sketcher", "research-refs", "ee-esp32", "pcb-kicad", "industrial-design",
+                    "firmware", "render-blender"},
 }
 STAGES = (
     ("project-architect", (BRIEF,), False),
@@ -109,15 +110,13 @@ def inspect(root):
         for name, lines in handoffs.items()
     }
     warnings = []
-    build, skipped = "electronics", set()
+    build = "electronics"
     for line in handoffs[BRIEF]:
         if match := re.match(r"^\s*(?:[-*] )?build type:\s*`?([\w-]+)", line, re.I):
             build = match[1].lower()
-        if match := re.match(r"^\s*(?:[-*] )?skipped stages:\s*(.*)$", line, re.I):
-            skipped = {name.strip(" \t`").lower() for name in match[1].split(",") if name.strip(" \t`")}
     if build not in PRESETS:
         warnings.append(f"unknown Build type '{build}' (use electronics, mechanical or quick-print); no preset applied")
-    skipped |= PRESETS.get(build, set())
+    skipped = PRESETS.get(build, set())
 
     observed = {}
     for stage, patterns, _ in STAGES:
@@ -199,7 +198,21 @@ def inspect(root):
     if slicing not in skipped and not slice_ok:
         printing.append((slicing, "run slice_check.sh on every final part"))
 
+    budget, section = Counter(), False
+    for line in handoffs[ELECTRONICS]:
+        if re.match(r"^\s*#+\s", line):
+            section = "power budget" in line.lower()
+        elif section and line.lstrip().startswith("|") and not set(line.strip()) <= set("|-: "):
+            budget["rows"] += 1
+            budget.update(TAGS.findall(line))
+    budget_rows = budget["rows"] - 1  # header row
+
     power = []
+    if budget_rows < 1 or budget["UNKNOWN"] or budget["ESTIMATED"]:
+        power.append((ee, "fill the Power Budget table in electronics_spec.md with sourced or measured currents "
+                          "(no UNKNOWN or ESTIMATED rows)"))
+    elif not passed(ELECTRONICS, "Power budget reviewed", ee):
+        power.append((ee, "check the supply covers the peak current and record 'Power budget reviewed: PASS'"))
     if not ok(ee):
         power.append((ee, "fix check_pins.py failures" if ee in checks else "write the pin table in electronics_spec.md"))
     if fw not in skipped and not ok(fw):

@@ -16,9 +16,10 @@ BRIEF = "reference/project_brief.md"
 SOURCES = "reference/sources.md"
 ELECTRONICS = "reference/electronics_spec.md"
 FIT = "reference/fit_log.md"
-SPEC = ("MCU family: esp32\nWi-Fi used: yes\n\nPower budget VERIFIED\n"
+SPEC = ("MCU family: esp32\nWi-Fi used: yes\n\n## Pin Assignment\n"
         "| Signal | GPIO | Direction | Notes | Tag |\n|---|---|---|---|---|\n"
-        "| I2C SDA | GPIO21 | io | BME280 | ASSUMED |\n\n")
+        "| I2C SDA | GPIO21 | io | BME280 | ASSUMED |\n\n"
+        "## Power Budget\n| Load | Peak mA | Tag |\n|---|---|---|\n| MCU + Wi-Fi | 350 | VERIFIED |\n\n")
 SVG = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">'
        "<text>SCHEMATIC · NOT TO SCALE</text></svg>")
 
@@ -81,7 +82,7 @@ class CheckStatus(unittest.TestCase):
         self.assertEqual(list(self.root.iterdir()), [])
 
     def test_unresolved_facts_and_fenced_examples(self):
-        self.write(BRIEF, "# Enclosure\n```md\nSkipped stages: research-refs\n```\n")
+        self.write(BRIEF, "# Enclosure\n```md\nBuild type: quick-print\n```\n")
         self.write(SOURCES, "| Connector | UNKNOWN |\n| Hole | ESTIMATED |\n"
                             "````md\nUNKNOWN\n```\nESTIMATED\n````\n~~~\nUNKNOWN\n~~~\n")
         report = self.report()
@@ -89,32 +90,29 @@ class CheckStatus(unittest.TestCase):
         self.assertIn("Order gate: BLOCKED", report)
         self.assertIn("NEXT: research-refs", report)
 
-    def test_explicit_skips(self):
-        self.write(BRIEF, "- sKiPpEd StAgEs: `ee-esp32`, PCB-KICAD, firmware, industrial-design\n")
-        self.write(ELECTRONICS, "UNKNOWN\n")
-        report = self.report()
-        for skill in ("ee-esp32", "pcb-kicad", "firmware", "industrial-design"):
-            self.assertIn(f"{skill}: SKIPPED", report)
-        self.assertIn("Power-up gate: N/A", report)
-        self.assertNotIn("CHECK check_pins.py", report)
-        self.assertIn("NEXT: research-refs", report)
-
     def test_quick_print_preset(self):
         self.write(BRIEF, "Build type: quick-print\n")
         report = self.report()
-        for skill in ("concept-sketcher", "ee-esp32", "pcb-kicad", "industrial-design", "firmware", "render-blender"):
+        for skill in ("concept-sketcher", "research-refs", "ee-esp32", "pcb-kicad", "industrial-design",
+                      "firmware", "render-blender"):
             self.assertIn(f"{skill}: SKIPPED", report)
         self.assertIn("cad-freecad: TODO", report)
+        self.assertIn("Order gate: N/A", report)
         self.assertIn("Power-up gate: N/A", report)
+        self.assertIn("NEXT: cad-freecad", report)
         self.assertIn("build type: quick-print", report)
 
-    def test_mechanical_preset_unions_explicit_skips(self):
-        self.write(BRIEF, "- Build type: `mechanical`\nSkipped stages: render-blender\n")
+    def test_mechanical_preset(self):
+        self.write(BRIEF, "- Build type: `Mechanical`\n")
+        self.write(ELECTRONICS, "UNKNOWN\n")
         report = self.report()
-        for skill in ("ee-esp32", "pcb-kicad", "firmware", "render-blender"):
+        for skill in ("ee-esp32", "pcb-kicad", "firmware"):
             self.assertIn(f"{skill}: SKIPPED", report)
-        self.assertIn("concept-sketcher: OPTIONAL", report)
+        self.assertIn("render-blender: OPTIONAL", report)
         self.assertIn("industrial-design: TODO", report)
+        self.assertIn("Power-up gate: N/A", report)
+        self.assertNotIn("CHECK check_pins.py", report)
+        self.assertIn("NEXT: research-refs", report)
 
     def test_unknown_build_type_warns(self):
         self.write(BRIEF, "Build type: robot\n")
@@ -163,6 +161,14 @@ class CheckStatus(unittest.TestCase):
         self.assertIn("Print gate: READY", report)
         self.assertIn("WARN export/slice/case used bundled check-only profiles", report)
 
+    def test_power_budget_must_be_known_before_power_up(self):
+        self.verified_project()
+        text = (self.root / ELECTRONICS).read_text().replace("| 350 | VERIFIED |", "| | UNKNOWN |")
+        self.write(ELECTRONICS, text)
+        self.assertRegex(self.report(), r"Power-up gate: BLOCKED \(fill the Power Budget table")
+        self.write(ELECTRONICS, text.replace("## Power Budget", "## Notes"))
+        self.assertRegex(self.report(), r"Power-up gate: BLOCKED \(fill the Power Budget table")
+
     def test_old_date_warns_but_does_not_block(self):
         self.verified_project()
         self.append(ELECTRONICS, "Bench wiring reviewed: PASS 2000-01-01 - older check\n")
@@ -179,7 +185,7 @@ class CheckStatus(unittest.TestCase):
         self.assertRegex(report, r"Print gate: BLOCKED \(.*UNKNOWN/ESTIMATED dimension")
 
     def test_draft_export_routes_to_coupon_before_final_validation(self):
-        self.write(BRIEF, "Build type: mechanical\nSkipped stages: research-refs, industrial-design\n")
+        self.write(BRIEF, "Build type: quick-print\n")
         self.write("export/case.stl")
         self.assertIn("NEXT: fit-check - print a tolerance coupon", self.report())
 
