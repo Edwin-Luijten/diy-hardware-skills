@@ -67,6 +67,7 @@ python3 skills/research-refs/tests/test_fetch_ref.py
 python3 skills/ee-esp32/tests/test_check_pins.py
 python3 skills/firmware/tests/test_check_firmware_pins.py
 python3 skills/docs-bom/tests/test_check_docs.py
+python3 skills/render-blender/tests/test_check_images.py
 bash skills/pcb-kicad/tests/test_kicad_checks.sh
 bash skills/print-prep/tests/test_slice_check.sh
 bash skills/cad-freecad/tests/test_validate_freecad.sh
