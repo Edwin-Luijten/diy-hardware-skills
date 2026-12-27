@@ -19,7 +19,7 @@ _Updated: YYYY-MM-DD. Links are only included if they were opened and checked; o
 
 ## Shopping Carts
 _Group the BUY rows into as few hobby shops as practical to save shipping. List pack sizes and how to spot the right clone; sum only prices that were checked and dated, plus shipping._
-| Shop | BOM codes | Pack / min qty | Clone / variant cue | Subtotal (checked prices only) |
+| Shop | BOM codes | Pack / min qty | Clone / variant cue | Subtotal (verified prices only) |
 |---|---|---|---|---|
 | AliExpress (Choice) | F1 | need 4, buy 50-pack | | |
 | EU hobby shop (Tinytronics / Kiwi Electronics / Reichelt) | E1 | | | |
