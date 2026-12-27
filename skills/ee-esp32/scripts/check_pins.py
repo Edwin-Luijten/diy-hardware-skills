@@ -6,7 +6,8 @@ Usage: python3 check_pins.py [reference/electronics_spec.md]
 Reads "MCU family: esp32|esp32s3|esp32c3|other" (spelling like ESP32-S3 or ESP32 C3 is
 normalised) and "Wi-Fi used: yes|no" lines and the table whose header contains "GPIO" and "Direction". FAIL = will not work / breaks boot
 or flash, or the row is malformed or untagged; WARN = works only with care (document it in
-the Notes column). GPIO cells must be one pin ("GPIO21", "IO21" or "21"); power rows use
+the Notes column). GPIO cells must be one pin ("GPIO21", "IO21" or "21"; for other MCU
+families also port names like "PA5", "P0.04", "P1_02" or "GP5"); power rows use
 GND/3V3/5V/VIN/EN in the GPIO cell, or leave it "-" with power/GND in Signal or Direction.
 Pin data: ESP-IDF stable GPIO pages + ESP32/S3/C3 datasheets "Boot Configurations",
 checked 2026-12-22:
@@ -60,6 +61,8 @@ CHIPS = {
 
 TAGS = ("VERIFIED", "MEASURED", "ESTIMATED", "ASSUMED", "UNKNOWN")
 GPIO_RE = re.compile(r"^\s*(?:gpio|io)?\s*(\d+)\s*$", re.I)
+# Other MCU families: one port/pin name such as PA5, PB12, PD2, P0.04, P1_02 or GP5.
+OTHER_PIN_RE = re.compile(r"^\s*(P[A-Z]\d{1,2}|P\d{1,2}[._]\d{1,2}|GP\d{1,3})\s*$", re.I)
 POWER_RE = re.compile(r"^\s*(gnd|ground|vss|3v3|3\.3\s*v|5\s*v|vin|vbus|vcc|vdd|bat|en|chip_pu|rst|reset)\s*$", re.I)
 OUTPUT_DIR = re.compile(r"\bout|\bi\s*/\s*o\b|\bio\b|bidir|inout|\bboth\b", re.I)
 POWER_WORD = re.compile(r"\b(gnd|ground|3v3|3\.3\s*v|5\s*v|vin|vbus|power)\b", re.I)
@@ -101,8 +104,9 @@ def main() -> int:
         return 1
     c = CHIPS.get(chip or "")
     if not c:
-        print(f"INFO MCU family '{chip}' has no built-in rules; only duplicate/tag checks run. "
-              "Check strapping/boot pins against the chip datasheet manually.")
+        print(f"INFO MCU family '{chip}' has no built-in rules; only pin-name, duplicate and tag checks run. "
+              "Check boot/strapping, flash, input-only and debug pins against the datasheet in "
+              "reference/datasheets/ and note the section in the Notes column.")
     fails = warns = 0
     if not any(k in ("tag", "confidence") for k in rows[0]):
         fails += 1
@@ -116,14 +120,24 @@ def main() -> int:
         tag_key = next((k for k in r if k in ("tag", "confidence")), None)
         tag = r.get(tag_key, "") if tag_key else ""
         m = GPIO_RE.match(gcell)
-        if not m:
+        other = None if (m or c) else OTHER_PIN_RE.match(gcell)
+        if not m and not other:
             if POWER_RE.match(gcell) or (gcell in ("", "-", "—", "n/a", "N/A") and POWER_WORD.search(signal + " " + direction)):
                 continue  # explicit power/GND/EN rows
             fails += 1
-            print(f"FAIL row '{signal}': GPIO '{gcell}' is not one pin like 'GPIO21' (power rows: write GND/3V3/5V/VIN/EN)")
+            example = "'GPIO21'" if c else "'GPIO21', 'PA5', 'P0.04' or 'GP5'"
+            print(f"FAIL row '{signal}': GPIO '{gcell}' is not one pin like {example} (power rows: write GND/3V3/5V/VIN/EN)")
             continue
-        g = int(m.group(1))
-        where = f"GPIO{g} ({signal})"
+        if m:
+            g = int(m.group(1))
+            where = f"GPIO{g} ({signal})"
+        else:
+            g = other.group(1).upper()
+            if g.startswith("GP"):
+                g = int(g[2:])  # RP2040 GP5 is GPIO5
+            elif dot := re.match(r"P(\d+)[._](\d+)$", g):
+                g = f"P{int(dot[1])}.{int(dot[2]):02d}"  # P0_4, P0.4 and P0.04 are one pin
+            where = f"{'GPIO' if isinstance(g, int) else ''}{g} ({signal})"
 
         def F(msg):
             nonlocal fails

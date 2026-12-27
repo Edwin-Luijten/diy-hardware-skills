@@ -36,4 +36,10 @@ out="$(FAKE_STATS=ok ORCA="$work/orca" bash "$script" process.json machine.json 
 { [ $? -eq 1 ] && grep -q "expected 'machine'" <<<"$out"; } || { echo "FAIL [swapped] $out"; t=1; }
 out="$(FAKE_STATS=ok ORCA="$work/orca" bash "$script" machine.json process.json nope.json part.stl 2>&1)"
 { [ $? -eq 1 ] && grep -q "filament profile not found" <<<"$out"; } || { echo "FAIL [missing-profile] $out"; t=1; }
+out="$(FAKE_STATS=ok ORCA="$work/orca" bash "$script" machine.json process.json filament.json part.stl 2>&1)"
+grep -q "^PROFILES: USER$" <<<"$out" || { echo "FAIL [user-label] $out"; t=1; }
+prof="$(cd "$(dirname "$script")/../profiles" && pwd)"
+out="$(FAKE_STATS=ok ORCA="$work/orca" bash "$script" "$prof/check_machine_256.json" "$prof/check_process_0.20.json" "$prof/check_filament_petg.json" part.stl 2>&1)"
+grep -q "^PROFILES: CHECK-ONLY" <<<"$out" || { echo "FAIL [check-only-label] $out"; t=1; }
+grep -q "^CHECK-ONLY" export/slice/part/profiles.txt || { echo "FAIL [profiles.txt] $(cat export/slice/part/profiles.txt)"; t=1; }
 [ $t -eq 0 ] && echo "PASS: slice_check.sh" || exit 1

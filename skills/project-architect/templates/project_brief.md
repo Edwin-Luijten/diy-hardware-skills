@@ -2,6 +2,10 @@
 
 _Version: v0.1 · Updated: YYYY-MM-DD_
 
+Build type: electronics
+<!-- electronics | mechanical (no ESP32, PCB or firmware) | quick-print (one printed part: also no sketch, industrial design or renders) -->
+Skipped stages:
+
 ## Goal
 One or two sentences: what it does and for whom.
 

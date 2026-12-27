@@ -17,7 +17,7 @@ Open a session in your **hardware project's folder**, not the plugin checkout. T
 
 > Walk me through building a printable desktop enclosure for the ESP32 board and OLED module I already own. I'm new to this. Show me one step at a time, starting with what we'll need to decide before we sketch.
 
-[`build-guide`](skills/build-guide/SKILL.md) reads your project files when you start or return, checks what still needs evidence, and picks one next action. Choose beginner-friendly or concise coaching once; the preference stays in the project brief.
+[`build-guide`](skills/build-guide/SKILL.md) reads your project files when you start or return, runs the quick offline checks, shows what still needs evidence, and picks one next action. Set `Build type: electronics`, `mechanical` or `quick-print` in the brief to skip stages that don't apply. Choose beginner-friendly or concise coaching once; the preference stays in the project brief.
 
 You don't need to copy any skill files or install any CAD or firmware tools to start a brief. Install only the tools for the work you want to do.
 
@@ -44,7 +44,7 @@ Choose one Copilot client. Everything else below is optional and used by specifi
 | --- | --- | --- |
 | [GitHub Copilot app](https://docs.github.com/en/copilot/get-started/quickstart-copilot-app) | All | Marketplace steps follow GitHub's instructions; desktop installation wasn't tested here. |
 | [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli) | All | CLI 1.0.126-4 smoke-tested with `--plugin-dir` and local marketplace browsing. |
-| [Python 3](https://www.python.org/downloads/) | `build-guide`, `concept-sketcher`, `research-refs`, `ee-esp32`, `firmware`, `pcb-kicad`, `print-prep`, `render-blender`, `docs-bom` | Standard-library helpers cover project status, sketch checks, source logs, ESP32 pin checks, firmware pin parity, trace width, slicer stats, image checks and docs. Each Python checker has a regression suite. |
+| [Python 3](https://www.python.org/downloads/) | `build-guide`, `concept-sketcher`, `research-refs`, `ee-esp32`, `firmware`, `pcb-kicad`, `print-prep`, `render-blender`, `docs-bom` | Standard-library helpers cover project status, sketch checks, source logs, pin checks (ESP32-family rules, port-name checks for other MCUs), firmware pin parity, trace width, slicer stats, image checks and docs. Each Python checker has a regression suite. |
 | [FreeCAD](https://www.freecad.org/download/) | `cad-freecad`, `fit-check` | 26.3: `freecadcmd` generated and validated STEP/STL exports and made tolerance coupons. |
 | [Blender](https://download.blender.org/release/) | `render-blender` | 5.2 LTS: headless rendering tested. FreeCAD and Blender scripts use the Python bundled with their apps. |
 | [KiCad](https://www.kicad.org/download/) | `pcb-kicad` | 10.0.9: ERC, DRC, Gerber/drill, BOM, position CSV and STEP ran end to end on a small board. `trace_width.py` matches the KiCad 10.0 calculator source (1 A, +10 °C, 35 µm: 0.300 mm). |

@@ -90,6 +90,39 @@ class CheckPins(unittest.TestCase):
             self.assertEqual(rc, 1, f"{d}: {out}")
             self.assertIn("input-only", out)
 
+    def test_other_mcu_pin_names(self):
+        for chip in ("stm32", "nrf52", "rp2040", "other"):
+            hdr = HDR.replace("esp32", chip, 1)
+            rows = "".join(f"| S{i} | {p} | out | | | ASSUMED |\n" for i, p in
+                           enumerate(("PA5", "pb12", "PD2", "P0.04", "P1_02", "GP5", "GPIO6", "IO7", "8")))
+            rc, out = run(rows, header=hdr)
+            self.assertEqual(rc, 0, f"{chip}: {out}")
+            self.assertIn("reference/datasheets/", out)
+
+    def test_other_mcu_duplicates_case_insensitive(self):
+        hdr = HDR.replace("esp32", "stm32", 1)
+        for a, b in (("PA5", "pa5"), ("P0.04", "P0_4"), ("GP5", "GPIO5")):
+            rc, out = run(f"| LED | {a} | out | | | ASSUMED |\n| BTN | {b} | in | | | ASSUMED |\n", header=hdr)
+            self.assertEqual(rc, 1, f"{a}/{b}: {out}")
+            self.assertIn("also assigned to LED", out)
+
+    def test_other_mcu_rejects_multi_pin_and_prose(self):
+        hdr = HDR.replace("esp32", "nrf52", 1)
+        for cell in ("PA5/PA6", "PA5, PA6", "pin 5 maybe", "D4", "PA"):
+            rc, out = run(f"| LED | {cell} | out | | | ASSUMED |\n", header=hdr)
+            self.assertEqual(rc, 1, f"{cell!r}: {out}")
+            self.assertIn("is not one pin", out)
+
+    def test_other_mcu_still_needs_tags(self):
+        rc, out = run("| LED | PA5 | out | | |\n", header=HDR.replace("esp32", "stm32", 1))
+        self.assertEqual(rc, 1)
+        self.assertIn("missing tag", out)
+
+    def test_esp32_rejects_port_names(self):
+        rc, out = run("| LED | PA5 | out | | | ASSUMED |\n")
+        self.assertEqual(rc, 1)
+        self.assertIn("is not one pin like 'GPIO21'", out)
+
     def test_input_only_warns_no_pull(self):
         rc, out = run("| Button | GPIO36 | in | | | ASSUMED |\n")
         self.assertEqual(rc, 0, out)

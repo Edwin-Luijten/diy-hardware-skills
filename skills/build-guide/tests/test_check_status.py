@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Run from the plugin root: python3 skills/build-guide/tests/test_check_status.py."""
-
-from datetime import datetime, timedelta, timezone
-import os
+"""Regression tests for check_status.py. Stdlib only.
+Usage from the plugin root: python3 skills/build-guide/tests/test_check_status.py
+"""
 from pathlib import Path
+import struct
 import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/check_status.py"
@@ -15,6 +16,18 @@ BRIEF = "reference/project_brief.md"
 SOURCES = "reference/sources.md"
 ELECTRONICS = "reference/electronics_spec.md"
 FIT = "reference/fit_log.md"
+SPEC = ("MCU family: esp32\nWi-Fi used: yes\n\nPower budget VERIFIED\n"
+        "| Signal | GPIO | Direction | Notes | Tag |\n|---|---|---|---|---|\n"
+        "| I2C SDA | GPIO21 | io | BME280 | ASSUMED |\n\n")
+SVG = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">'
+       "<text>SCHEMATIC · NOT TO SCALE</text></svg>")
+
+
+def png():
+    raw = b"".join(b"\0" + bytes((x * 15 + y * 7) % 256 for x in range(16) for _ in range(3)) for y in range(16))
+    chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 16, 16, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
 
 
 class CheckStatus(unittest.TestCase):
@@ -26,7 +39,11 @@ class CheckStatus(unittest.TestCase):
     def write(self, path, text="fixture"):
         file = self.root / path
         file.parent.mkdir(parents=True, exist_ok=True)
-        file.write_text(text, encoding="utf-8")
+        (file.write_bytes if isinstance(text, bytes) else file.write_text)(text)
+
+    def append(self, path, text):
+        with open(self.root / path, "a", encoding="utf-8") as f:
+            f.write(text)
 
     def status(self, *args):
         return subprocess.run([sys.executable, str(SCRIPT), *args], cwd=self.root,
@@ -35,14 +52,32 @@ class CheckStatus(unittest.TestCase):
     def report(self):
         run = self.status()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        self.assertEqual(run.stdout.count("\nNEXT:"), 1)
+        self.assertEqual(run.stdout.count("\nNEXT:"), 1, run.stdout)
         return run.stdout
+
+    def verified_project(self):
+        for path in (BRIEF, "reference/design_spec.md", "pcb/board.kicad_pcb", "pcb/board.kicad_sch",
+                     "export/pcb/board-gerbers.zip", "cad/case_freecad.py", "export/case.stl",
+                     "export/slice/case/plate_1.statistics.json", "README.md", "BOM.md"):
+            self.write(path)
+        self.write("reference/concept_sketch.svg", SVG)
+        self.write("render/exploded_view.png", png())
+        self.write("firmware/main.yaml", "i2c:\n  sda: GPIO21\n")
+        self.write(SOURCES, "Exact part VERIFIED\n- Order parts reviewed: PASS - ordered the 4 MB variant\n")
+        self.write(ELECTRONICS, SPEC + "Power budget reviewed: pass\n"
+                   "kicad_checks.sh: PASS 2099-01-01 - rev A\n"
+                   "* Bench wiring reviewed — PASS — 3.3V checked, no shorts\n")
+        self.write(FIT, "Coupon MEASURED\nCritical mating dimensions reviewed: PASS\n"
+                        "validate_freecad.FCMacro --final: PASS 2099-01-01T10:00\n"
+                        "Coupon results reviewed: PASS - 4.2 mm hole fits\n"
+                        "slice_check.sh: PASS 2099-01-01 - 42 g\n")
 
     def test_empty_project(self):
         report = self.report()
         self.assertIn("project-architect: TODO", report)
         self.assertIn("concept-sketcher: OPTIONAL", report)
         self.assertIn("NEXT: project-architect", report)
+        self.assertNotIn("CHECK", report)
         self.assertEqual(list(self.root.iterdir()), [])
 
     def test_unresolved_facts_and_fenced_examples(self):
@@ -54,74 +89,97 @@ class CheckStatus(unittest.TestCase):
         self.assertIn("Order gate: BLOCKED", report)
         self.assertIn("NEXT: research-refs", report)
 
-    def test_mechanical_project_skips_electronics(self):
+    def test_explicit_skips(self):
         self.write(BRIEF, "- sKiPpEd StAgEs: `ee-esp32`, PCB-KICAD, firmware, industrial-design\n")
         self.write(ELECTRONICS, "UNKNOWN\n")
         report = self.report()
         for skill in ("ee-esp32", "pcb-kicad", "firmware", "industrial-design"):
             self.assertIn(f"{skill}: SKIPPED", report)
         self.assertIn("Power-up gate: N/A", report)
-        self.assertNotIn("sourced power budget", report)
+        self.assertNotIn("CHECK check_pins.py", report)
         self.assertIn("NEXT: research-refs", report)
 
-    def verified_project(self):
-        for path in (BRIEF, "reference/concept_sketch.svg", "reference/design_spec.md",
-                     "pcb/board.kicad_pcb", "pcb/board.kicad_sch", "export/pcb/board-gerbers.zip",
-                     "cad/case_freecad.py", "export/case.stl", "export/slice/case/plate_1.statistics.json",
-                     "firmware/main.yaml", "render/exploded_view.png", "README.md", "BOM.md"):
-            self.write(path)
-        timestamp = datetime.now(timezone.utc).isoformat()
-        # File and wall clocks can differ slightly in precision on some filesystems.
-        earlier = (datetime.now(timezone.utc) - timedelta(seconds=2)).timestamp()
-        for path in self.root.rglob("*"):
-            if path.is_file():
-                os.utime(path, (earlier, earlier))
-        self.write(SOURCES, "Exact part VERIFIED\n" + f"Order parts reviewed: PASS {timestamp} — ordered variant\n")
-        self.write(ELECTRONICS, "Power budget VERIFIED\n" + "".join(
-            f"{label}: PASS {timestamp} — board revision A\n" for label in
-            ("Power budget reviewed", "kicad_checks.sh", "check_pins.py",
-             "check_firmware_pins.py", "Bench wiring reviewed")))
-        timestamp = datetime.now(timezone.utc).isoformat()
-        self.write(FIT, "Coupon MEASURED\n" + "".join(
-            f"{label}: PASS {timestamp} — case and PETG profile\n" for label in
-            ("Critical mating dimensions reviewed", "validate_freecad.FCMacro --final",
-             "Coupon results reviewed", "slice_check.sh")))
+    def test_quick_print_preset(self):
+        self.write(BRIEF, "Build type: quick-print\n")
+        report = self.report()
+        for skill in ("concept-sketcher", "ee-esp32", "pcb-kicad", "industrial-design", "firmware", "render-blender"):
+            self.assertIn(f"{skill}: SKIPPED", report)
+        self.assertIn("cad-freecad: TODO", report)
+        self.assertIn("Power-up gate: N/A", report)
+        self.assertIn("build type: quick-print", report)
 
-    def test_verified_project(self):
+    def test_mechanical_preset_unions_explicit_skips(self):
+        self.write(BRIEF, "- Build type: `mechanical`\nSkipped stages: render-blender\n")
+        report = self.report()
+        for skill in ("ee-esp32", "pcb-kicad", "firmware", "render-blender"):
+            self.assertIn(f"{skill}: SKIPPED", report)
+        self.assertIn("concept-sketcher: OPTIONAL", report)
+        self.assertIn("industrial-design: TODO", report)
+
+    def test_unknown_build_type_warns(self):
+        self.write(BRIEF, "Build type: robot\n")
+        self.assertIn("WARN unknown Build type 'robot'", self.report())
+
+    def test_verified_project_runs_live_checks(self):
         self.verified_project()
         report = self.report()
+        for script in ("check_pins.py", "check_firmware_pins.py", "check_docs.py", "check_sketch.py", "check_images.py"):
+            self.assertIn(f"CHECK {script}: PASS", report)
         for gate in ("Order", "Print", "Power-up"):
             self.assertIn(f"{gate} gate: READY", report)
+        self.assertNotIn("WARN", report)
         self.assertIn("NEXT: build-guide", report)
 
-    def test_stale_and_missing_outputs_block_gates(self):
+    def test_live_check_failures_block(self):
         self.verified_project()
-        self.write("firmware/main.yaml", "pin: GPIO22\n")
+        self.write("firmware/main.yaml", "i2c:\n  sda: GPIO22\n")
+        self.write("reference/concept_sketch.svg", "<svg><text>to scale</text></svg>")
         self.write("export/lid.stl")
         report = self.report()
-        self.assertRegex(report, r"Power-up gate: BLOCKED .*check_firmware_pins\.py")
+        self.assertIn("CHECK check_firmware_pins.py: FAIL", report)
+        self.assertRegex(report, r"Power-up gate: BLOCKED .*fix check_firmware_pins\.py failures")
+        self.assertIn("concept-sketcher: BLOCKED", report)
         self.assertRegex(report, r"Print gate: BLOCKED .*slice_check\.sh")
 
     def test_artifacts_alone_do_not_clear_gates(self):
         self.verified_project()
         self.write(SOURCES, "Exact part VERIFIED\n")
-        self.write(ELECTRONICS, "Power budget VERIFIED\n")
+        self.write(ELECTRONICS, SPEC)
         self.write(FIT, "# Fit log\n")
         report = self.report()
         for gate in ("Order", "Print", "Power-up"):
             self.assertIn(f"{gate} gate: BLOCKED", report)
+        self.assertIn("CHECK check_pins.py: PASS", report)
+
+    def test_latest_fail_overrides_pass(self):
+        self.verified_project()
+        self.append(ELECTRONICS, "Bench wiring reviewed: FAIL - 5 V on the 3V3 rail\n")
+        self.assertRegex(self.report(), r"Power-up gate: BLOCKED \(check voltage")
+
+    def test_check_only_slice_warns(self):
+        self.verified_project()
+        self.write("export/slice/case/profiles.txt", "CHECK-ONLY (bundled)\n")
+        report = self.report()
+        self.assertIn("Print gate: READY", report)
+        self.assertIn("WARN export/slice/case used bundled check-only profiles", report)
+
+    def test_old_date_warns_but_does_not_block(self):
+        self.verified_project()
+        self.append(ELECTRONICS, "Bench wiring reviewed: PASS 2000-01-01 - older check\n")
+        report = self.report()
+        self.assertIn("Power-up gate: READY", report)
+        self.assertIn("WARN 'Bench wiring reviewed' is dated before", report)
 
     def test_unknown_tags_block_gates_despite_review_lines(self):
         self.verified_project()
-        with open(self.root / SOURCES, "a", encoding="utf-8") as f:
-            f.write("| USB-C breakout | UNKNOWN |\n")
+        self.append(SOURCES, "| USB-C breakout | UNKNOWN |\n")
         self.write("reference/design_spec.md", "| Lid lip | ESTIMATED |\n")
         report = self.report()
         self.assertRegex(report, r"Order gate: BLOCKED \(.*resolve 1 UNKNOWN item\(s\) in reference/sources\.md")
         self.assertRegex(report, r"Print gate: BLOCKED \(.*UNKNOWN/ESTIMATED dimension")
 
     def test_draft_export_routes_to_coupon_before_final_validation(self):
-        self.write(BRIEF, "Skipped stages: research-refs, ee-esp32, pcb-kicad, firmware, industrial-design\n")
+        self.write(BRIEF, "Build type: mechanical\nSkipped stages: research-refs, industrial-design\n")
         self.write("export/case.stl")
         self.assertIn("NEXT: fit-check - print a tolerance coupon", self.report())
 

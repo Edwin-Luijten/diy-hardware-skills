@@ -24,7 +24,7 @@ Follow the [project standards](../project-architect/reference/project-standards.
 ```sh
 python3 "<SKILL_DIR>/scripts/check_pins.py" reference/electronics_spec.md
 ```
-Flags flash/PSRAM pins, input-only pins used as outputs, ADC2 + Wi-Fi (ESP32 classic), strapping pins without a boot-level note, USB/JTAG/UART pins, duplicate GPIOs, missing/unknown tags, and GPIO cells that aren't exactly one pin (power rows: `GND`/`3V3`/`5V`/`VIN`/`EN`). ADC use is detected from any column, including Peripheral / net. Supports `esp32`, `esp32s3`, `esp32c3`; other MCUs get duplicate/tag checks only.
+Flags flash/PSRAM pins, input-only pins used as outputs, ADC2 + Wi-Fi (ESP32 classic), strapping pins without a boot-level note, USB/JTAG/UART pins, duplicate GPIOs, missing/unknown tags, and GPIO cells that aren't exactly one pin (power rows: `GND`/`3V3`/`5V`/`VIN`/`EN`). ADC use is detected from any column, including Peripheral / net. Silicon rules cover `esp32`, `esp32s3` and `esp32c3` (spellings like `ESP32-S3` work). Other MCU families (for example `stm32`, `nrf52`, `rp2040`) may use one port/pin name per cell (`PA5`, `P0.04`, `P1_02`, `GP5`, `GPIO5`) and get pin-name, duplicate and tag checks only; check boot, flash, input-only and debug pins against the datasheet saved in `reference/datasheets/` and note the section in Notes.
 
 ## Stop and ask when
 - The user's exact board variant is unknown (clone pinouts differ).

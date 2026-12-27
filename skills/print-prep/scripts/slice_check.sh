@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Slice-check STLs with the OrcaSlicer CLI (tested with OrcaSlicer 2.5.4 on macOS).
 # Usage: slice_check.sh <machine.json> <process.json> <filament.json> export/*.stl
-# Writes export/slice/<part>/plate_1.gcode + plate_1.statistics.json and prints time/weight.
+# Writes export/slice/<part>/plate_1.gcode + plate_1.statistics.json + profiles.txt and prints time/weight.
 # The bundled profiles in ../profiles are CHECK-ONLY (generic Marlin, 256 mm cube): don't print their G-code.
+# Prints PROFILES: USER or PROFILES: CHECK-ONLY (if any bundled profile is used).
 set -uo pipefail
 [ $# -ge 4 ] || { echo "usage: slice_check.sh machine.json process.json filament.json part.stl..."; exit 2; }
 M="$1"; P="$2"; F="$3"; shift 3
@@ -19,6 +20,12 @@ for path, want in zip(a[::2], a[1::2]):
     if got != want:
         sys.exit(f'FAIL {path}: "type" is {got!r}, expected {want!r} (order: machine, process, filament)')
 PY
+bundled="$(cd "$(dirname "$0")/../profiles" 2>/dev/null && pwd -P)"
+label="USER"
+for f in "$M" "$P" "$F"; do
+  [ "$(cd "$(dirname "$f")" && pwd -P)" = "$bundled" ] && label="CHECK-ONLY (bundled — do not print G-code)"
+done
+echo "PROFILES: $label"
 ORCA="${ORCA:-}"
 for c in "$ORCA" orca-slicer OrcaSlicer /Applications/OrcaSlicer.app/Contents/MacOS/OrcaSlicer; do
   [ -n "$c" ] && command -v "$c" >/dev/null 2>&1 && { ORCA="$c"; break; }
@@ -31,6 +38,7 @@ for stl in "$@"; do
   size="$(echo "$info" | awk -F' = ' '/^size_[xyz]/{printf "%s%.1f", (n++?" x ":""), $2}')"
   if ! echo "$info" | grep -q "manifold = yes"; then echo "FAIL $stl: not manifold per OrcaSlicer"; fails=$((fails+1)); fi
   rm -f "$out/plate_1.statistics.json" "$out/plate_1.gcode"  # never read a previous run's results
+  echo "$label" > "$out/profiles.txt"
   if "$ORCA" --slice 0 --arrange 1 --load-settings "$M;$P" --load-filaments "$F" \
        --export-statistics --outputdir "$out" "$stl" > "$out/orca.log" 2>&1; then
     if stats="$(python3 - "$out/plate_1.statistics.json" 2>&1 <<'PY'
