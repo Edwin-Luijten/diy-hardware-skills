@@ -118,10 +118,17 @@ def inspect(root):
         order.append((ee, "verify sourced power budget"))
     if has(pcb) and not pcb_ok:
         order.append((pcb, "run KiCad checks and review fabrication exports"))
+    # A review line can't override facts still tagged UNKNOWN in the order handoffs.
+    for stage, name in ((research, SOURCES), (ee, ELECTRONICS), ("docs-bom", "BOM.md")):
+        if stage not in skipped and counts[name]["UNKNOWN"]:
+            order.append((stage, f"resolve {counts[name]['UNKNOWN']} UNKNOWN item(s) in {name}"))
 
     printing = []
     if cad not in skipped and not (cad_ok and passed(FIT, "Critical mating dimensions reviewed", cad, ee)):
         printing.append((cad, "verify critical mating/mounting dimensions and run FreeCAD --final"))
+    unsure = counts[DESIGN]["UNKNOWN"] + counts[DESIGN]["ESTIMATED"]
+    if cad not in skipped and unsure:
+        printing.append(("industrial-design", f"confirm {unsure} UNKNOWN/ESTIMATED dimension(s) in {DESIGN}"))
     if (fitting not in skipped or cad not in skipped or slicing not in skipped) and not coupon_ok:
         if fitting in skipped:
             printing.append((cad, "confirm and record the explicit tolerance coupon waiver"))

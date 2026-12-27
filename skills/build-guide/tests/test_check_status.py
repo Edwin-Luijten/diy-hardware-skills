@@ -111,6 +111,15 @@ class CheckStatus(unittest.TestCase):
         for gate in ("Order", "Print", "Power-up"):
             self.assertIn(f"{gate} gate: BLOCKED", report)
 
+    def test_unknown_tags_block_gates_despite_review_lines(self):
+        self.verified_project()
+        with open(self.root / SOURCES, "a", encoding="utf-8") as f:
+            f.write("| USB-C breakout | UNKNOWN |\n")
+        self.write("reference/design_spec.md", "| Lid lip | ESTIMATED |\n")
+        report = self.report()
+        self.assertRegex(report, r"Order gate: BLOCKED \(.*resolve 1 UNKNOWN item\(s\) in reference/sources\.md")
+        self.assertRegex(report, r"Print gate: BLOCKED \(.*UNKNOWN/ESTIMATED dimension")
+
     def test_draft_export_routes_to_coupon_before_final_validation(self):
         self.write(BRIEF, "Skipped stages: research-refs, ee-esp32, pcb-kicad, firmware, industrial-design\n")
         self.write("export/case.stl")
