@@ -1,6 +1,6 @@
 ---
 name: docs-bom
-description: Project scaffolding plus the builder-facing README.md and supplier-ready BOM.md. Use when starting a new project folder, or when the user asks for a README, build guide, instructions, parts list, BOM, shopping list, sourcing, AliExpress/Tinytronics/Reichelt links, or "document this project". Checks that every linked image exists and every BOM row has a verified link or a search term.
+description: Project scaffolding plus the builder-facing README.md and supplier-ready BOM.md. Use when starting a new project folder, or when the user asks for a README, build guide, instructions, parts list, BOM, shopping list or shopping carts, grouping parts per shop, sourcing, AliExpress/Tinytronics/Reichelt links, or "document this project". Checks that every linked image exists and every BOM row has a verified link or a search term.
 ---
 
 # Skill: Scaffolding, README & BOM
@@ -25,6 +25,8 @@ Three tables: 3D-printed parts, fasteners & mechanical, electronics & wiring. Pu
 - **Specs:** exact, matching `sources.md` (e.g. insert OD × length and hole size, not "M3 insert").
 - **Prices:** optional; only with the date seen, e.g. `€2.10 (2026-12-22)`.
 - Carry `ESTIMATED`/`ASSUMED` tags through; the builder needs to know what's unconfirmed.
+- **Order column (optional):** `BUY` (default, blank means `BUY`) or `HAVE` for parts already on hand (from the brief's parts list). `HAVE` rows need no source and are never put in a cart.
+- **Shopping Carts (optional):** group the `BUY` rows into as few consumer/hobby shops as practical to cut shipping, e.g. one EU hobby shop (Tinytronics, Kiwi Electronics, Reichelt) for fast or critical parts and one AliExpress Choice cart for bulk fasteners and passives. Avoid company-only or high-minimum distributors unless the user asks. Per cart, record pack sizes (`need 4, buy 50-pack`) and the clone/variant cue from `sources.md`. Sum only dated, checked prices and add `+ shipping`; never guess shipping or totals.
 
 ## Verify
 ```sh
