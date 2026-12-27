@@ -62,9 +62,9 @@ def spec_pins(path):
 def strip_comments(text, ext):
     if ext in YAML_EXT:
         return re.sub(r"(^|\s)#.*", r"\1", text)
-    text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
-    text = re.sub(r"//.*", "", text)
-    return re.sub(r'"(?:\\.|[^"\\\n])*"', '""', text)  # string contents aren't pins
+    # One left-to-right pass so "//" inside a string isn't a comment; keep newlines for line numbers.
+    tok = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|//[^\n]*|/\*.*?\*/', re.S)
+    return tok.sub(lambda m: '""' if m.group(0)[0] in "\"'" else "\n" * m.group(0).count("\n"), text)
 
 
 def firmware_pins(root):

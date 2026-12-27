@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Regression tests for check_firmware_pins.py. Stdlib only.
-Usage from the plugin root: python3 skills/firmware/tests/test_check_firmware_pins.py
+Usage from the plugin root: python3 skills/firmware/scripts/test_check_firmware_pins.py
 """
 import os
 import subprocess
@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 
-SCRIPT = os.path.join(os.path.dirname(__file__), "..", "scripts", "check_firmware_pins.py")
+SCRIPT = os.path.join(os.path.dirname(__file__), "check_firmware_pins.py")
 SPEC = ("MCU family: esp32\n\n| Signal | GPIO | Direction | Notes | Tag |\n|---|---|---|---|---|\n"
         "| SDA | GPIO21 | io | | ASSUMED |\n| SCL | GPIO22 | out | | ASSUMED |\n| Ground | GND | power | | VERIFIED |\n")
 
@@ -92,6 +92,14 @@ class CheckFirmwarePins(unittest.TestCase):
         rc, out = run({"a.yaml": yaml, "src/main.cpp": cpp})
         self.assertEqual(rc, 0, out)
         self.assertNotIn("alias", out.split("RESULT")[0])
+
+    def test_alias_after_url_string_and_in_block_comment(self):
+        base = "#define SDA_PIN 21\n#define SCL_PIN 22\n"
+        rc, out = run({"s/s.ino": base + 'Serial.println("http://host"); pinMode(D4, OUTPUT);\n'})
+        self.assertEqual(rc, 1, out)
+        self.assertIn("FAIL board alias D4", out)
+        rc, out = run({"s/s.ino": base + 'const char *u = "a/*b"; /* pinMode(D4, OUTPUT); */ char c = \'"\';\n'})
+        self.assertEqual(rc, 0, out)
 
 
 if __name__ == "__main__":
