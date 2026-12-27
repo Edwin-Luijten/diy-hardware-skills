@@ -1,57 +1,64 @@
-# DIY Hardware & 3D Printing Skills
+# DIY Hardware Skills
 
-An [Agent Plugins 1.0](https://agent-plugins.org/) skills-only plugin for DIY hardware: design parts you can make at home, check them with real tools, and record what you verified.
+**Go from a hardware idea to a build you can print, assemble and document at home.** DIY Hardware Skills is an [Agent Plugins 1.0](https://agent-plugins.org/) plugin for GitHub Copilot. Its 11 skills help you research real parts, design around them, check the result with engineering tools and write a guide someone else can build from.
 
-## Install and use
+## Quick start
 
-The marketplace must be published to the GitHub repository before the install steps below will work.
+**[GitHub Copilot app](https://docs.github.com/en/copilot/get-started/quickstart-copilot-app):** Open **Customize**, select the marketplace settings beside the marketplace dropdown, and add `https://github.com/Edwin-Luijten/diy-hardware-skills`. Find **diy-hardware-skills** in **Browse** and select **Install**.
 
-**Copilot CLI** (a build that supports Agent Plugins 1.0):
+**[Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli):** Use a CLI build that supports Agent Plugins 1.0:
 
 ```sh
 copilot plugin marketplace add Edwin-Luijten/diy-hardware-skills
 copilot plugin install diy-hardware-skills@diy-hardware-skills
 ```
 
-**GitHub Copilot app:** Open **Customize**, use the marketplace settings beside the marketplace dropdown, and add `https://github.com/Edwin-Luijten/diy-hardware-skills`. Find `diy-hardware-skills` in **Browse** and select **Install**.
+Open a session in your **hardware project's folder**, not the plugin checkout. Try this prompt:
 
-Open a session in your hardware project's folder. Ask for a project brief to start from scratch or ask for a specific skill, such as `cad-freecad` for a parametric enclosure. No instructions or skill files need to be copied into the project. If useful, copy or merge the optional `.gitignore` separately.
+> Use `project-architect` to plan a printable desktop enclosure for the ESP32 board and OLED module I already own. Ask me for the exact models and measurements you need. Write `reference/project_brief.md` and flag anything we need to verify before starting CAD.
 
-For local development without installing, run `copilot --plugin-dir "/absolute/path/to/diy-hardware-skills"` from a separate project and use `/skills list` to check discovery.
+You don't need to copy any skill files or install any CAD or firmware tools to start a brief. Install only the tools for the work you want to do.
 
-## Pipeline
-```mermaid
-flowchart LR
-  A[project-architect] --> R[research-refs] --> E[ee-esp32] --> I[industrial-design] --> C[cad-freecad]
-  E -. optional .-> K[pcb-kicad] --> C
-  C <--> F[fit-check]
-  C --> P[print-prep]
-  E --> W[firmware]
-  C --> B[render-blender] --> D[docs-bom]
-  P --> D
-```
-Each skill states its inputs, outputs, definition of done and when to stop and ask. Hand-off files live in `reference/` (`project_brief.md` → `sources.md` → `electronics_spec.md` → `design_spec.md` → `fit_log.md`).
+## How the skills fit together
 
-## Truthfulness
-Every number, pin, part and link carries a tag — `VERIFIED`, `MEASURED`, `ESTIMATED`, `ASSUMED` or `UNKNOWN` — defined in the [bundled project standards](skills/project-architect/reference/project-standards.md) and carried through CAD `PARAMS` comments and `BOM.md`. Final prints and orders require critical values to be `VERIFIED` or `MEASURED`.
+| Stage | Skills | What you get |
+| --- | --- | --- |
+| Define and research | [`project-architect`](skills/project-architect/SKILL.md), [`research-refs`](skills/research-refs/SKILL.md) | A project brief, datasheets, and sourced dimensions. |
+| Plan electronics | [`ee-esp32`](skills/ee-esp32/SKILL.md), optional [`pcb-kicad`](skills/pcb-kicad/SKILL.md) and [`firmware`](skills/firmware/SKILL.md) | Wiring and pin choices; custom PCB fabrication files or compiled firmware when needed. |
+| Design and test fit | [`industrial-design`](skills/industrial-design/SKILL.md), [`cad-freecad`](skills/cad-freecad/SKILL.md), [`fit-check`](skills/fit-check/SKILL.md) | A parametric model and test coupons, with measurements fed back into CAD. |
+| Prepare and document | [`print-prep`](skills/print-prep/SKILL.md), [`render-blender`](skills/render-blender/SKILL.md), [`docs-bom`](skills/docs-bom/SKILL.md) | Slicer checks, renders, an assembly guide, and a bill of materials. |
 
-## Verification Loops
-Use the prerequisites below only for the skills you run. Resolve `scripts/`, `templates/`, and `profiles/` relative to the installed skill's `SKILL.md`. Run checks from the target project root using absolute paths to bundled scripts, so project inputs and outputs stay in the project.
+Handoffs live in `reference/`. Files are written to your project in `cad/`, `pcb/`, `firmware/`, `export/`, `render/` and `docs/` only as needed; the plugin doesn't add placeholder folders.
 
-| Skill | Check | Tool |
-|---|---|---|
-| research-refs | `scripts/fetch_ref.py` downloads + logs sources (URL, date, SHA-256) | python3 |
-| ee-esp32 | `scripts/check_pins.py` — strapping/flash/input-only/ADC2 pins | python3 |
-| pcb-kicad | `scripts/kicad_checks.sh` — ERC, DRC, Gerber/drill/pos/BOM/STEP; `scripts/trace_width.py` (IPC-2221) | kicad-cli 8/9/10 |
-| cad-freecad | `scripts/validate_freecad.FCMacro` — validity, build volume, walls, interference, STEP vs spec, PARAMS tags; `scripts/tolerance_coupon_freecad.FCMacro` | freecadcmd |
-| print-prep | `scripts/slice_check.sh` — manifold, slice, time/weight | OrcaSlicer CLI |
-| firmware | `esphome compile` / `pio run` / `arduino-cli compile` | per platform |
-| render-blender | `scripts/render_blender.py` (self-checking) + `scripts/check_images.py` | blender -b |
-| docs-bom | `scripts/check_docs.py` — image links, BOM sources/tags/dates | python3 |
+The [project standards](skills/project-architect/reference/project-standards.md) distinguish `VERIFIED` (checked against a source), `MEASURED` (checked on a real part), `ESTIMATED`, `ASSUMED` and `UNKNOWN`. Before a final print or order, critical values must be `VERIFIED` or `MEASURED`.
 
-Scripts need only the named tool (FreeCAD/Blender scripts use their bundled Python; others use the Python standard library). If a tool isn't installed, the skill reports the check as skipped.
+## Supported software
 
-Run the bundled regression checks from the plugin checkout:
+Choose one Copilot client. Everything else below is optional and used by specific skills. Versions are **recorded macOS test versions**, not minimum requirements or guarantees for every board, model or OS. A check that can't run is reported as skipped, not passed.
+
+| Software and official install link | Skill | What was checked |
+| --- | --- | --- |
+| [GitHub Copilot app](https://docs.github.com/en/copilot/get-started/quickstart-copilot-app) | All | Marketplace steps follow GitHub's instructions; desktop installation wasn't tested here. |
+| [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli) | All | CLI 1.0.126-4 discovered all 11 skills via `--plugin-dir` and browsed the local marketplace. |
+| [Python 3](https://www.python.org/downloads/) | `research-refs`, `ee-esp32`, `pcb-kicad`, `print-prep`, `render-blender`, `docs-bom` | Standard-library helpers cover source logs, pin checks, trace width, slicer stats, image checks and docs. The pin checker has a regression suite. |
+| [FreeCAD](https://www.freecad.org/download/) | `cad-freecad`, `fit-check` | 26.3: `freecadcmd` generated and validated STEP/STL exports and made tolerance coupons. |
+| [Blender](https://download.blender.org/release/) | `render-blender` | 5.2 LTS: headless rendering tested. FreeCAD and Blender scripts use the Python bundled with their apps. |
+| [KiCad](https://www.kicad.org/download/) | `pcb-kicad` | 10.0.9: ERC, DRC, Gerber/drill, BOM, position CSV and STEP ran end to end on a small board. KiCad 8/9 command flags are documented, not tested here. |
+| [OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer/releases) | `print-prep` | 2.5.4: headless slicing, manifold check and time/weight statistics. Don't print G-code from the bundled check-only profiles. |
+| [PrusaSlicer](https://www.prusa3d.com/p/prusaslicer/) | `print-prep` | Documented alternative; no bundled CLI automation or verified run. |
+| [ESPHome](https://esphome.io/install/) | `firmware` | 2026.12.2 with ESP-IDF 6.1.1 compiled a minimal ESP32 example. |
+| [PlatformIO Core](https://docs.piolabs.com/core/install) | `firmware` | 6.2.0 with `espressif32` 9.0.0 compiled the minimal ESP32 example using the Arduino framework. |
+| [Arduino CLI](https://arduino.github.io/arduino-cli/latest/installation/) and [Espressif Arduino ESP32 core](https://docs.espressif.com/projects/arduino-esp32/en/latest/installing.html) | `firmware` | CLI 1.6.1 with `esp32:esp32` 4.0.0 compiled the example for ESP32 Dev Module. These firmware checks demonstrate compilation, not flashing or hardware behavior. |
+| [Pillow](https://pillow.readthedocs.io/en/stable/installation/basic-installation.html) | `render-blender` | Optional for compositing labels and assembly sheets; not required by the bundled renderer. |
+| [PCBWay KiCad plug-in](https://github.com/pcbway/PCBWay-Plug-in-for-Kicad) | `pcb-kicad` | Optional manual alternative; the verified fabrication export uses `kicad-cli`, not this plug-in. |
+
+The PCB and slicing helpers use [Bash](https://www.gnu.org/software/bash/). PCB export also uses [`zip`](https://infozip.sourceforge.net/); its regression test needs `unzip`.
+
+## Develop and verify locally
+
+From a separate project, load the checkout with `copilot --plugin-dir "/absolute/path/to/diy-hardware-skills"` and use `/skills list` to check discovery without installing the plugin. Run workflow commands from the target project's root; resolve bundled scripts, templates and profiles relative to the installed `SKILL.md`.
+
+From this checkout, run the bundled regression checks:
 
 ```sh
 python3 skills/ee-esp32/tests/test_check_pins.py
@@ -60,16 +67,4 @@ bash skills/print-prep/tests/test_slice_check.sh
 bash skills/cad-freecad/tests/test_validate_freecad.sh
 ```
 
-Only the last test requires FreeCAD (`FREECADCMD` can point to the executable). The KiCad test uses `zip` and `unzip`; the first three tests do not need CAD tools.
-
-## Naming Convention
-Put generator scripts in `cad/` as `<part>_freecad.py` and `<scene>_blender.py`. Follow the bundled [FreeCAD](skills/cad-freecad/reference/script-rules.md) and [Blender](skills/render-blender/reference/script-rules.md) script rules.
-
-Create project directories only as needed: `cad/`, `pcb/`, `export/` (including `export/mesh/` and `export/pcb/`), `reference/`, `firmware/`, `render/`, and `docs/`. The template doesn't ship empty project directories.
-
-## What's Included
-- `.gitignore` — FreeCAD, Blender, KiCad, firmware build, slicer output, Python and OS noise.
-- [`plugin.json`](plugin.json) — plugin manifest; [`.github/plugin/marketplace.json`](.github/plugin/marketplace.json) — single-entry marketplace.
-- [`skills/`](skills/) — all 11 skills with their scripts, templates and references, including shared project standards and CAD script rules.
-
-Tested on macOS with FreeCAD 26.3 (`freecadcmd`), Blender 5.2 LTS, OrcaSlicer 2.5.4, KiCad 10.0.9 (`kicad-cli`, end-to-end on a small test board), ESPHome 2026.12.2, PlatformIO 6.2.0 and arduino-cli 1.6.1 with esp32:esp32 4.0.0 (each compiled a minimal ESP32 example). KiCad 8/9 and PrusaSlicer steps follow their upstream docs but weren't run here.
+Only the last test needs FreeCAD; set `FREECADCMD` if it isn't on `PATH` or at the standard macOS app location. See the [plugin manifest](plugin.json), [marketplace catalog](.github/plugin/marketplace.json) and optional [project `.gitignore`](.gitignore).
