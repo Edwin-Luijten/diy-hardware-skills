@@ -6,11 +6,11 @@ description: Project scaffolding plus the builder-facing README.md and supplier-
 # Skill: Scaffolding, README & BOM
 
 **Inputs:** all hand-off files in `reference/`, `export/` part list, `render/` and `docs/` images, `reference/fit_log.md` and `print-prep` results (tested settings).
-**Outputs:** folder scaffold; `README.md` from [templates/README.md](templates/README.md); `BOM.md` from [templates/BOM.md](templates/BOM.md).
+**Outputs:** folder scaffold when requested; `README.md` from [templates/README.md](templates/README.md); `BOM.md` from [templates/BOM.md](templates/BOM.md).
 **Done when:** `check_docs.py` passes.
 
 ## 1. Scaffold
-Create `cad/ pcb/ export/ export/mesh/ export/pcb/ reference/ firmware/ render/ docs/` (add `.gitkeep` to empty ones). Copy hand-off templates from the owning skills only when that skill runs.
+Create target project directories (`cad/`, `pcb/`, `export/`, `export/mesh/`, `export/pcb/`, `reference/`, `firmware/`, `render/`, `docs/`) as needed for files or when explicitly asked to scaffold them. Don't add placeholder files. Copy hand-off templates from the owning skills only when that skill runs.
 
 ## 2. README.md (for the person building it)
 Overview + exploded view, tools, print settings, parts summary keyed by BOM codes, numbered assembly steps with `docs/step_NN.png`, firmware flashing in 2–3 lines, and which `PARAMS` to tweak for fit. Short and scannable.

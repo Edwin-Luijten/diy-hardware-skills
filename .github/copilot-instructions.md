@@ -26,6 +26,8 @@ Rules:
 - Before a final print or PCB order, every **critical** value (mating, mounting, clearance, keep-out) must be `VERIFIED` or `MEASURED`.
 
 ## Project Folder Layout
+Create these directories in the target project only as needed or when explicitly asked to scaffold them. Don't add placeholder files.
+
 - `cad/` — FreeCAD (`.FCStd`), Blender (`.blend`) and generator scripts. Name scripts `<part>_freecad.py` and `<scene>_blender.py`; the `.github/instructions/*` rules auto-apply to those names.
 - `pcb/` — KiCad project (only with a custom PCB).
 - `export/` — Print-ready `.step`, `.stl`, `.3mf`; `export/mesh/` for render meshes; `export/pcb/` for fab outputs.

@@ -12,9 +12,8 @@ import Part
 
 V = FreeCAD.Vector
 PART = os.path.basename(__file__).replace("_freecad.py", "").replace(".py", "")  # cad/base_freecad.py -> "base"
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-if os.path.basename(ROOT) == ".github" or not os.path.isdir(os.path.join(ROOT, "export")):
-    ROOT = os.getcwd()  # running the template in place: write to the current directory
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(SCRIPT_DIR) if os.path.basename(SCRIPT_DIR) == "cad" else os.getcwd()
 
 # Every value carries a confidence tag + source (see .github/copilot-instructions.md).
 PARAMS = {

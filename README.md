@@ -37,6 +37,8 @@ Regression tests for the check scripts live in `<skill>/tests/` (`test_check_pin
 ## Naming Convention
 Put generator scripts in `cad/` as `<part>_freecad.py` and `<scene>_blender.py` so the path-scoped rules in `.github/instructions/` apply automatically.
 
+Create project directories only as needed: `cad/`, `pcb/`, `export/` (including `export/mesh/` and `export/pcb/`), `reference/`, `firmware/`, `render/`, and `docs/`. The template doesn't ship empty project directories.
+
 ## What's Included
 - `.gitignore` — FreeCAD, Blender, KiCad, firmware build, slicer output, Python and OS noise.
 - `.github/copilot-instructions.md` — DIY rules, confidence tags, folder layout, pipeline and skill routing.
@@ -53,6 +55,5 @@ Put generator scripts in `cad/` as `<part>_freecad.py` and `<scene>_blender.py` 
 - `.github/skills/firmware/` — ESPHome / PlatformIO / Arduino with compile check.
 - `.github/skills/render-blender/` — Exploded view, studio and IKEA-style line art; `scripts/render_blender.py`, `scripts/check_images.py`.
 - `.github/skills/docs-bom/` — Scaffolding, builder `README.md`, `BOM.md`; `templates/`, `scripts/check_docs.py`.
-- Empty project folders: `cad/ pcb/ export/ export/mesh/ export/pcb/ reference/ firmware/ render/ docs/`.
 
 Tested on macOS with FreeCAD 26.3 (`freecadcmd`), Blender 5.2 LTS, OrcaSlicer 2.5.4, KiCad 10.0.9 (`kicad-cli`, end-to-end on a small test board), ESPHome 2026.12.2, PlatformIO 6.2.0 and arduino-cli 1.6.1 with esp32:esp32 4.0.0 (each compiled a minimal ESP32 example). KiCad 8/9 and PrusaSlicer steps follow their upstream docs but weren't run here.
