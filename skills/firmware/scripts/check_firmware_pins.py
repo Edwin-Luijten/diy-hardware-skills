@@ -7,8 +7,11 @@ skipping comments and build folders (.esphome, .pio, build). Recognised pin refe
   GPIO<n> / GPIO_NUM_<n> anywhere; ESPHome keys such as `pin: 5`, `number: 5`, `sda: 21`;
   C/C++ `#define <NAME_WITH_PIN> <n>` and `<..pin..> = <n>;`.
 FAIL: a firmware GPIO is not in the spec's pin table (update the spec first, then re-run
-check_pins.py). WARN: a spec GPIO is never referenced in firmware. Board aliases like D4,
-A0 or LED_BUILTIN are not resolved: write GPIO numbers to keep this check meaningful.
+check_pins.py), or a board alias (D<n>, A<n>, LED_BUILTIN, BUILTIN_LED) is used as a pin in a
+YAML pin key, a C/C++ pin #define/assignment, pinMode/digitalWrite/digitalRead/analogRead/
+analogWrite, or anywhere as LED_BUILTIN/BUILTIN_LED. Aliases differ per board, so replace them
+with the GPIO<n> from the spec and note the silkscreen label in a comment or the spec's
+Notes/Wiring. WARN: a spec GPIO is never referenced in firmware.
 """
 import argparse
 import os
@@ -23,6 +26,14 @@ ANY_GPIO = re.compile(r"\bGPIO(?:_NUM)?_?\s*(\d+)\b", re.I)
 YAML_KEY = re.compile(r"^\s*(?:-\s*)?\w*(?:pin|number|sda|scl)\w*\s*:\s*['\"]?(\d+)['\"]?\s*$", re.I | re.M)
 C_DEFINE = re.compile(r"^\s*#\s*define\s+\w*PIN\w*\s+\(?(\d+)\)?\s*$", re.I | re.M)
 C_ASSIGN = re.compile(r"\b\w*pin\w*\s*=\s*(\d+)\s*;", re.I)
+ALIAS = r"(?:D\d+|A\d+|LED_BUILTIN|BUILTIN_LED)"
+YAML_ALIAS = re.compile(rf"^\s*(?:-\s*)?\w*(?:pin|number|sda|scl)\w*\s*:\s*['\"]?({ALIAS})['\"]?\s*$", re.I | re.M)
+C_ALIASES = (
+    re.compile(rf"^\s*#\s*define\s+\w*PIN\w*\s+\(?({ALIAS})\)?\s*$", re.I | re.M),
+    re.compile(rf"\b\w*pin\w*\s*=\s*({ALIAS})\s*;", re.I),
+    re.compile(rf"\b(?:pinMode|digitalWrite|digitalRead|analogRead|analogWrite)\s*\(\s*({ALIAS})\b"),
+    re.compile(r"\b(LED_BUILTIN|BUILTIN_LED)\b"),
+)
 
 
 def spec_pins(path):
@@ -52,11 +63,12 @@ def strip_comments(text, ext):
     if ext in YAML_EXT:
         return re.sub(r"(^|\s)#.*", r"\1", text)
     text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
-    return re.sub(r"//.*", "", text)
+    text = re.sub(r"//.*", "", text)
+    return re.sub(r'"(?:\\.|[^"\\\n])*"', '""', text)  # string contents aren't pins
 
 
 def firmware_pins(root):
-    found = {}
+    found, aliases = {}, {}
     for d, dirs, files in os.walk(root):
         dirs[:] = [x for x in dirs if x not in SKIP_DIRS]
         for f in sorted(files):
@@ -70,7 +82,11 @@ def firmware_pins(root):
                 for m in pat.finditer(text):
                     line = text.count("\n", 0, m.start()) + 1
                     found.setdefault(int(m.group(1)), f"{path}:{line}")
-    return found
+            for pat in (YAML_ALIAS,) if ext in YAML_EXT else C_ALIASES:
+                for m in pat.finditer(text):
+                    line = text.count("\n", 0, m.start()) + 1
+                    aliases.setdefault(f"{path}:{line}", m.group(1))
+    return found, aliases
 
 
 def main():
@@ -85,11 +101,14 @@ def main():
     if not spec:
         print(f"FAIL {a.spec}: no GPIO rows in a pin table (header needs 'GPIO' and 'Direction')")
         return 1
-    fw = firmware_pins(a.firmware) if os.path.isdir(a.firmware) else {}
-    if not fw:
+    fw, aliases = firmware_pins(a.firmware) if os.path.isdir(a.firmware) else ({}, {})
+    if not fw and not aliases:
         print(f"FAIL {a.firmware}: no GPIO references found in firmware sources")
         return 1
-    fails = 0
+    fails = len(aliases)
+    for where, name in sorted(aliases.items()):
+        print(f"FAIL board alias {name} at {where}: use the GPIO<n> from {a.spec}; "
+              "note the silkscreen label in a comment or the spec's Notes/Wiring")
     for g, where in sorted(fw.items()):
         if g not in spec:
             fails += 1
@@ -97,7 +116,8 @@ def main():
     for g, signal in sorted(spec.items()):
         if g not in fw:
             print(f"WARN GPIO{g} ({signal}) is assigned in the spec but not referenced in firmware")
-    print(f"\nRESULT: {'FAIL' if fails else 'PASS'} ({fails} fail, {len(fw)} firmware GPIOs, {len(spec)} spec GPIOs)")
+    print(f"\nRESULT: {'FAIL' if fails else 'PASS'} ({fails} fail, {len(fw)} firmware GPIOs, "
+          f"{len(aliases)} aliases, {len(spec)} spec GPIOs)")
     return 1 if fails else 0
 
 

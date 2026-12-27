@@ -63,6 +63,36 @@ class CheckFirmwarePins(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("no GPIO references", out)
 
+    def test_yaml_aliases_fail(self):
+        for line in ("pin: D4", "number: A0", "sda: D4", "pin: LED_BUILTIN", "pin: 'D5'"):
+            rc, out = run({"dev.yaml": f"i2c:\n  sda: GPIO21\n  scl: GPIO22\nx:\n  {line}\n"})
+            self.assertEqual(rc, 1, f"{line}: {out}")
+            self.assertIn("FAIL board alias", out)
+            self.assertIn("GPIO<n>", out)
+
+    def test_cpp_aliases_fail(self):
+        base = "#define SDA_PIN 21\n#define SCL_PIN 22\n"
+        for code in ("#define LED_PIN D4\n", "const int buttonPin = A0;\n", "pinMode(D4, OUTPUT);\n",
+                     "digitalWrite(BUILTIN_LED, HIGH);\n", "int v = analogRead(A0);\n", "int led = LED_BUILTIN;\n"):
+            rc, out = run({"s/s.ino": base + code})
+            self.assertEqual(rc, 1, f"{code}: {out}")
+            self.assertIn("FAIL board alias", out)
+
+    def test_alias_only_firmware_reports_alias(self):
+        rc, out = run({"s/s.ino": "void setup() { pinMode(LED_BUILTIN, OUTPUT); }\n"})
+        self.assertEqual(rc, 1, out)
+        self.assertIn("FAIL board alias LED_BUILTIN", out)
+        self.assertNotIn("no GPIO references", out)
+
+    def test_alias_false_positives_ignored(self):
+        yaml = ("esphome:\n  name: d4\nesp8266:\n  board: d1_mini\nsensor:\n  - id: sensor_a0\n"
+                "    name: \"A0 level\"\n    pin: GPIO21\n  # pin: D4\nx:\n  scl: GPIO22\n")
+        cpp = ("#define SDA_PIN 21\n#define SCL_PIN 22\nuint8_t data_d4 = 0;\nint A0_offset = 3;\n"
+               "// pinMode(D4, OUTPUT); LED_BUILTIN\nSerial.println(\"LED_BUILTIN on D4\");\n")
+        rc, out = run({"a.yaml": yaml, "src/main.cpp": cpp})
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("alias", out.split("RESULT")[0])
+
 
 if __name__ == "__main__":
     unittest.main()

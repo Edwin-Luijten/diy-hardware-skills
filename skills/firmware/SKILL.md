@@ -18,7 +18,7 @@ Follow the [project standards](../project-architect/reference/project-standards.
 Record the choice in the brief's decision log.
 
 ## Rules
-- **Pins come from `electronics_spec.md` only.** Define them once at the top (substitutions / `#define` / constants) with the signal names from the pin table. If the code needs a pin not in the table, update the spec first and re-run `check_pins.py`.
+- **Pins come from `electronics_spec.md` only.** Define them once at the top (substitutions / `#define` / constants) with the signal names from the pin table. If the code needs a pin not in the table, update the spec first and re-run `check_pins.py`. Use silicon `GPIO<n>` numbers, not board aliases (`D4`, `A0`, `LED_BUILTIN`, `BUILTIN_LED`); note the board's silkscreen label in a comment or the spec's Notes/Wiring.
 - **Component config from docs:** look up each ESPHome component / Arduino library in its current documentation; don't invent options or I2C addresses. Note the doc URL in a comment next to non-obvious settings.
 - **Pin library versions** (`platformio.ini` `lib_deps` with versions; ESPHome `esphome:` min_version if relevant). Before adding a library or tool, tell the user the candidate version and ask.
 - **Secrets** (Wi-Fi, API keys) never in committed files: use `!secret` / an untracked header, and add it to `.gitignore`.
@@ -34,7 +34,7 @@ Then check pin parity against the spec:
 ```sh
 python3 "<SKILL_DIR>/scripts/check_firmware_pins.py" firmware --spec reference/electronics_spec.md
 ```
-It FAILs on any GPIO in firmware (`GPIO<n>`, ESPHome `pin:`/`number:` keys, C/C++ `#define ..PIN.. <n>` or `..pin.. = <n>;`, comments ignored) that isn't in the pin table, and WARNs on assigned GPIOs the firmware never uses. Board aliases such as `D4` or `A0` aren't resolved, so write GPIO numbers.
+It FAILs on any GPIO in firmware (`GPIO<n>`, ESPHome `pin:`/`number:` keys, C/C++ `#define ..PIN.. <n>` or `..pin.. = <n>;`, comments ignored) that isn't in the pin table, and WARNs on assigned GPIOs the firmware never uses. It also FAILs on board aliases used as pins (`D<n>`, `A<n>`, `LED_BUILTIN`, `BUILTIN_LED` in YAML pin keys, C/C++ pin defines/assignments, `pinMode`/`digitalWrite`/`digitalRead`/`analogRead`/`analogWrite`): replace them with the `GPIO<n>` from `electronics_spec.md` and keep the silkscreen label in a comment or the spec's Notes/Wiring.
 
 Command syntax from [esphome.io CLI](https://esphome.io/guides/cli/), [PlatformIO `pio run`](https://docs.piolabs.com/reference/cli/pio-run) and [arduino-cli compile](https://arduino.github.io/arduino-cli/1.6/commands/arduino-cli_compile/). If none is installed, say the compile check was skipped and ask before installing one.
 
