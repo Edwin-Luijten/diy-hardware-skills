@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Regression tests for check_firmware_pins.py. Stdlib only.
-Usage from the plugin root: python3 skills/firmware/scripts/test_check_firmware_pins.py
+Usage from the plugin root: python3 skills/firmware/tests/test_check_firmware_pins.py
 """
 import os
 import subprocess
@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 
-SCRIPT = os.path.join(os.path.dirname(__file__), "check_firmware_pins.py")
+SCRIPT = os.path.join(os.path.dirname(__file__), "..", "scripts", "check_firmware_pins.py")
 SPEC = ("MCU family: esp32\n\n| Signal | GPIO | Direction | Notes | Tag |\n|---|---|---|---|---|\n"
         "| SDA | GPIO21 | io | | ASSUMED |\n| SCL | GPIO22 | out | | ASSUMED |\n| Ground | GND | power | | VERIFIED |\n")
 
