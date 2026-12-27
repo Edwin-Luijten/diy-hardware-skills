@@ -6,6 +6,19 @@
 set -uo pipefail
 [ $# -ge 4 ] || { echo "usage: slice_check.sh machine.json process.json filament.json part.stl..."; exit 2; }
 M="$1"; P="$2"; F="$3"; shift 3
+python3 - "$M" machine "$P" process "$F" filament <<'PY' || exit 1
+import json, sys
+a = sys.argv[1:]
+for path, want in zip(a[::2], a[1::2]):
+    try:
+        got = json.load(open(path)).get("type")
+    except FileNotFoundError:
+        sys.exit(f"FAIL {want} profile not found: {path}")
+    except (ValueError, AttributeError) as e:
+        sys.exit(f"FAIL {want} profile is not a JSON object: {path} ({e})")
+    if got != want:
+        sys.exit(f'FAIL {path}: "type" is {got!r}, expected {want!r} (order: machine, process, filament)')
+PY
 ORCA="${ORCA:-}"
 for c in "$ORCA" orca-slicer OrcaSlicer /Applications/OrcaSlicer.app/Contents/MacOS/OrcaSlicer; do
   [ -n "$c" ] && command -v "$c" >/dev/null 2>&1 && { ORCA="$c"; break; }

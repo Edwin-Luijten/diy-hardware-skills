@@ -5,7 +5,7 @@ description: FDM print preparation for exported parts — orientation, supports,
 
 # Skill: Print Preparation
 
-Follow the [project standards](../project-architect/reference/project-standards.md). Run commands from the target project root; set `SKILL_DIR` to the absolute directory containing this installed `SKILL.md` and resolve bundled files there.
+Follow the [project standards](../project-architect/reference/project-standards.md). Run commands from the target project root; in commands, replace `<SKILL_DIR>` with the absolute directory containing this installed `SKILL.md`.
 
 **Inputs:** `export/*.stl` (or `.3mf`), `reference/design_spec.md` (visible faces, colours, textured plate), `reference/project_brief.md` (printer, materials), `reference/fit_log.md`.
 **Outputs:** a print-settings table per part (for `docs-bom`'s README), slice results in `export/slice/<part>/` (G-code + `plate_1.statistics.json`).
@@ -20,11 +20,11 @@ Follow the [project standards](../project-architect/reference/project-standards.
 
 ## Verify
 ```sh
-bash "$SKILL_DIR/scripts/slice_check.sh" <machine.json> <process.json> <filament.json> export/*.stl
+bash "<SKILL_DIR>/scripts/slice_check.sh" <machine.json> <process.json> <filament.json> export/*.stl
 ```
 - Checks OrcaSlicer's `--info` manifold flag, slices headlessly, and prints time, weight and layer count from `--export-statistics`. A part FAILs if `plate_1.statistics.json` is missing, malformed or lacks those values, even when OrcaSlicer exits 0; old results are deleted before each slice.
 - Use the user's own profiles where possible: OrcaSlicer saves user presets as JSON under its config folder (`user/<id>/machine|process|filament`). Whether presets that `inherits` a system preset slice from the CLI unchanged is **not verified**; if slicing fails, use the check-only profiles.
-- `"$SKILL_DIR"/profiles/check_*.json` are bundled check-only profiles (generic Marlin, 256³ mm, 0.4 nozzle, 0.2 mm, PETG). Pass the machine, process and filament profile paths in that order. They prove the part slices and give rough time/weight. **Don't print their G-code.**
+- Bundled check-only profiles (generic Marlin, 256³ mm, 0.4 nozzle, 0.2 mm, PETG), passed in this order: `<SKILL_DIR>/profiles/check_machine_256.json <SKILL_DIR>/profiles/check_process_0.20.json <SKILL_DIR>/profiles/check_filament_petg.json`. The script fails fast if a profile is missing or its JSON `"type"` is not machine, process, filament in that order. They prove the part slices and give rough time/weight. **Don't print their G-code.**
 - Tested on OrcaSlicer 2.5.4 (macOS): slicing and statistics work; `--export-3mf` worked on its own but failed when combined with `--slice`/`--outputdir`, so export a 3MF in a separate run if needed. `--strict` and `result.json` warnings are documented as Linux-only for the JSON part.
 - PrusaSlicer has a CLI too; its upstream wiki page is unmaintained, so read `prusa-slicer --help` before scripting it. Not tested here.
 - No slicer CLI available → say the slice check was skipped and give `suggested` settings only.

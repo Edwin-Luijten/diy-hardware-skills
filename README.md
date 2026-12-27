@@ -41,10 +41,10 @@ Choose one Copilot client. Everything else below is optional and used by specifi
 | --- | --- | --- |
 | [GitHub Copilot app](https://docs.github.com/en/copilot/get-started/quickstart-copilot-app) | All | Marketplace steps follow GitHub's instructions; desktop installation wasn't tested here. |
 | [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli) | All | CLI 1.0.126-4 smoke-tested with `--plugin-dir` and local marketplace browsing. |
-| [Python 3](https://www.python.org/downloads/) | `research-refs`, `ee-esp32`, `pcb-kicad`, `print-prep`, `render-blender`, `docs-bom` | Standard-library helpers cover source logs, pin checks, trace width, slicer stats, image checks and docs. The pin checker has a regression suite. |
+| [Python 3](https://www.python.org/downloads/) | `concept-sketcher`, `research-refs`, `ee-esp32`, `firmware`, `pcb-kicad`, `print-prep`, `render-blender`, `docs-bom` | Standard-library helpers cover sketch checks, source logs, ESP32 pin checks, firmware pin parity, trace width, slicer stats, image checks and docs. Each Python checker has a regression suite. |
 | [FreeCAD](https://www.freecad.org/download/) | `cad-freecad`, `fit-check` | 26.3: `freecadcmd` generated and validated STEP/STL exports and made tolerance coupons. |
 | [Blender](https://download.blender.org/release/) | `render-blender` | 5.2 LTS: headless rendering tested. FreeCAD and Blender scripts use the Python bundled with their apps. |
-| [KiCad](https://www.kicad.org/download/) | `pcb-kicad` | 10.0.9: ERC, DRC, Gerber/drill, BOM, position CSV and STEP ran end to end on a small board. KiCad 8/9 command flags are documented, not tested here. |
+| [KiCad](https://www.kicad.org/download/) | `pcb-kicad` | 10.0.9: ERC, DRC, Gerber/drill, BOM, position CSV and STEP ran end to end on a small board. `trace_width.py` matches the KiCad 10.0 calculator source (1 A, +10 °C, 35 µm: 0.300 mm). |
 | [OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer/releases) | `print-prep` | 2.5.4: headless slicing, manifold check and time/weight statistics. Don't print G-code from the bundled check-only profiles. |
 | [PrusaSlicer](https://www.prusa3d.com/p/prusaslicer/) | `print-prep` | Documented alternative; no bundled CLI automation or verified run. |
 | [ESPHome](https://esphome.io/install/) | `firmware` | 2026.12.2 with ESP-IDF 6.1.1 compiled a minimal ESP32 example. |
@@ -62,10 +62,18 @@ From a separate project, load the checkout with `copilot --plugin-dir "/absolute
 From this checkout, run the bundled regression checks:
 
 ```sh
+python3 skills/concept-sketcher/tests/test_check_sketch.py
+python3 skills/research-refs/tests/test_fetch_ref.py
 python3 skills/ee-esp32/tests/test_check_pins.py
+python3 skills/firmware/tests/test_check_firmware_pins.py
+python3 skills/docs-bom/tests/test_check_docs.py
 bash skills/pcb-kicad/tests/test_kicad_checks.sh
 bash skills/print-prep/tests/test_slice_check.sh
 bash skills/cad-freecad/tests/test_validate_freecad.sh
 ```
 
 Only the last test needs FreeCAD; set `FREECADCMD` if it isn't on `PATH` or at the standard macOS app location. See the [plugin manifest](plugin.json), [marketplace catalog](.github/plugin/marketplace.json) and optional [project `.gitignore`](.gitignore).
+
+## License
+
+[MIT](LICENSE) © 2026 Edwin Luijten.

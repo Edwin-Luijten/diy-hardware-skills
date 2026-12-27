@@ -5,11 +5,11 @@ description: Firmware for the project's microcontroller using ESPHome (Home Assi
 
 # Skill: Firmware
 
-Follow the [project standards](../project-architect/reference/project-standards.md). Run commands and keep firmware files in the target project.
+Follow the [project standards](../project-architect/reference/project-standards.md). Run commands from the target project root and keep firmware files there; in commands, replace `<SKILL_DIR>` with the absolute directory containing this installed `SKILL.md`.
 
 **Inputs:** `reference/electronics_spec.md` (MCU family and exact board, pin table, peripherals, power), `reference/project_brief.md` (behaviour, platform choice), library/component docs.
 **Outputs:** `firmware/` — `<name>.yaml` (ESPHome) or a PlatformIO project (`platformio.ini`, `src/`) or an Arduino sketch (`<name>/<name>.ino`); secrets in `firmware/secrets.yaml` or `.env`, git-ignored.
-**Done when:** it compiles cleanly with the command below, and every pin in the code matches the pin table.
+**Done when:** it compiles cleanly with the command below and `check_firmware_pins.py` passes (every pin in the code matches the pin table).
 
 ## Choose the platform
 - **ESPHome:** ESP32/ESP8266/RP2040 devices that live in Home Assistant with standard sensors/outputs. Least code.
@@ -30,6 +30,12 @@ esphome compile firmware/<name>.yaml                       # ESPHome
 pio run -d firmware                                         # PlatformIO
 arduino-cli compile --fqbn <vendor:arch:board> firmware/<name>   # Arduino; get the FQBN from `arduino-cli board listall`
 ```
+Then check pin parity against the spec:
+```sh
+python3 "<SKILL_DIR>/scripts/check_firmware_pins.py" firmware --spec reference/electronics_spec.md
+```
+It FAILs on any GPIO in firmware (`GPIO<n>`, ESPHome `pin:`/`number:` keys, C/C++ `#define ..PIN.. <n>` or `..pin.. = <n>;`, comments ignored) that isn't in the pin table, and WARNs on assigned GPIOs the firmware never uses. Board aliases such as `D4` or `A0` aren't resolved, so write GPIO numbers.
+
 Command syntax from [esphome.io CLI](https://esphome.io/guides/cli/), [PlatformIO `pio run`](https://docs.piolabs.com/reference/cli/pio-run) and [arduino-cli compile](https://arduino.github.io/arduino-cli/1.6/commands/arduino-cli_compile/). If none is installed, say the compile check was skipped and ask before installing one.
 
 Tested 2026-12-22 on macOS with a minimal ESP32 (`esp32dev`) blink/GPIO example; all three compiled:

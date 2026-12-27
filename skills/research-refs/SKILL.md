@@ -5,7 +5,7 @@ description: Hardware research and reference gathering. Use for a targeted quest
 
 # Skill: Component Research & References
 
-Follow the [project standards](../project-architect/reference/project-standards.md). Run commands from the target project root; set `SKILL_DIR` to the absolute directory containing this installed `SKILL.md` and resolve bundled files there.
+Follow the [project standards](../project-architect/reference/project-standards.md). Run commands from the target project root; in commands, replace `<SKILL_DIR>` with the absolute directory containing this installed `SKILL.md`.
 
 **Inputs:** an open question from the user, `reference/project_brief.md` or a concept sketch. A draft brief is enough for a targeted lookup.
 **Outputs:** `reference/sources.md` from [templates/sources.md](templates/sources.md); downloaded datasheets/STEP files in `reference/` (`reference/datasheets/`, `reference/models/`).
@@ -21,7 +21,7 @@ Never take dimensions, pinouts or hole spacing from memory. Use the confidence t
 4. AliExpress listings and forums: only for clone variants and gotchas; values from them are `ESTIMATED`.
 
 ## Rules
-- **Download, don't just link.** Save each datasheet/STEP with `python3 "$SKILL_DIR/scripts/fetch_ref.py" <url> reference/datasheets/<file>`. It records URL, date, size and SHA-256 in `reference/sources.md`. If the download fails (login wall, JS page), record the URL and say so.
+- **Download, don't just link.** Save each datasheet/STEP with `python3 "<SKILL_DIR>/scripts/fetch_ref.py" <url> reference/datasheets/<file>`. It records URL, date, size and SHA-256 in `reference/sources.md`. If the download fails (login wall, JS page), record the URL and say so.
 - **Clones are separate rows.** AliExpress variants of the same board (e.g. different USB connector, hole spacing, antenna, board colour or chip revision) get their own row, with the marking/photo cue that identifies them. Ask the user which one they have.
 - **Cite every number** with the document and page/figure it came from.
 - **Check a STEP model's bounding box against the datasheet** (see the [`cad-freecad` validator's `--spec` option](../cad-freecad/SKILL.md#verify-run-every-time)). A mismatch means the model or the datasheet reading is wrong.

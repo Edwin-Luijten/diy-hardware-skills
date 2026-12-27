@@ -23,7 +23,7 @@ Notes:
 - Boss outer Ø ≥ hole Ø + 2 × min wall.
 
 Coupon for inserts:
-From the target project root, run the [bundled coupon generator](../scripts/tolerance_coupon_freecad.FCMacro) using the installed `cad-freecad` directory as `SKILL_DIR`: `freecadcmd "$SKILL_DIR/scripts/tolerance_coupon_freecad.FCMacro" --pass "--name m3_insert --nominal 4.0 --below 0.2 --above 0.2 --step 0.1 --depth 6.5"`.
+From the target project root, run the [bundled coupon generator](../scripts/tolerance_coupon_freecad.FCMacro) replacing `<SKILL_DIR>` with the installed `cad-freecad` directory: `freecadcmd "<SKILL_DIR>/scripts/tolerance_coupon_freecad.FCMacro" --pass "--name m3_insert --nominal 4.0 --below 0.2 --above 0.2 --step 0.1 --depth 6.5"`.
 
 ## Clearances — starting values only
 No universal FDM tolerance exists. Prusa: there is no universal tolerance; print a test and adjust, and use **at least 0.3 mm as an initial gap for movable parts** ([Prusa: Modeling with 3D printing in mind](https://help.prusa3d.com/article/modeling-with-3d-printing-in-mind_164135)).

@@ -153,11 +153,20 @@ for f in files:
     print(f"imported {f}: {len(new)} mesh object(s), {dims} mm (compare with the CAD bbox)", flush=True)
 
 if a.mode == "exploded" or a.stack:
+    # Move each input file as one rigid group so multi-mesh .glb parts (PCBs, fastener sets) stay intact.
+    def zr(o):
+        zs = [(o.matrix_world @ Vector(c)).z for c in o.bound_box]
+        return min(zs), max(zs)
+    groups = {}
+    for o in objs:
+        groups.setdefault(o["part"], []).append(o)
+    spans = {k: (min(zr(o)[0] for o in g), max(zr(o)[1] for o in g)) for k, g in groups.items()}
     z = 0.0
-    for o in sorted(objs, key=lambda o: min((o.matrix_world @ Vector(c)).z for c in o.bound_box)):
-        zmin = min((o.matrix_world @ Vector(c)).z for c in o.bound_box)
-        zmax = max((o.matrix_world @ Vector(c)).z for c in o.bound_box)
-        o.location.z += z - zmin
+    for k in sorted(groups, key=lambda k: spans[k][0]):
+        zmin, zmax = spans[k]
+        for o in groups[k]:
+            if o.parent not in groups[k]:  # children follow their moved parent
+                o.matrix_world.translation.z += z - zmin
         z += (zmax - zmin) + a.explode
         bpy.context.view_layer.update()
 

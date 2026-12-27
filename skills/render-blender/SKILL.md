@@ -5,7 +5,7 @@ description: Headless Blender (bpy) renders of the real CAD exports — product/
 
 # Skill: Blender Renders & Assembly Visuals
 
-Follow the [project standards](../project-architect/reference/project-standards.md) and [Blender script rules](reference/script-rules.md). Run commands from the target project root; set `SKILL_DIR` to the absolute directory containing this installed `SKILL.md` and resolve bundled files there.
+Follow the [project standards](../project-architect/reference/project-standards.md) and [Blender script rules](reference/script-rules.md). Run commands from the target project root; in commands, replace `<SKILL_DIR>` with the absolute directory containing this installed `SKILL.md`.
 
 **Inputs:** meshes from `cad-freecad` in `export/mesh/` (GLB/STL/OBJ/PLY — Blender has no STEP import), CMF table in `reference/design_spec.md`, part letters from `BOM.md`.
 **Outputs:** `render/exploded_view.png`, optional `render/<name>.png` studio shots; `docs/step_01.png`… and `docs/assembly_sheet.png`; scene scripts as `cad/<scene>_blender.py`.
@@ -18,11 +18,11 @@ Render only what CAD exported. If a part is missing or looks wrong, fix it in Fr
 1. Make sure the meshes are fresh: re-run the FreeCAD scripts if any `PARAMS` changed.
 2. Render with the reusable script (written for Blender 4.2+; only tested on 5.2 LTS):
    ```sh
-   blender -b --factory-startup --python-exit-code 1 -P "$SKILL_DIR/scripts/render_blender.py" -- \
+   blender -b --factory-startup --python-exit-code 1 -P "<SKILL_DIR>/scripts/render_blender.py" -- \
      --parts "export/mesh/*" --mode exploded --out render/exploded_view.png --size 1600x2400
-   blender -b --factory-startup --python-exit-code 1 -P "$SKILL_DIR/scripts/render_blender.py" -- \
+   blender -b --factory-startup --python-exit-code 1 -P "<SKILL_DIR>/scripts/render_blender.py" -- \
      --parts "export/mesh/*" --mode studio --out render/hero.png --size 2400x1600
-   blender -b --factory-startup --python-exit-code 1 -P "$SKILL_DIR/scripts/render_blender.py" -- \
+   blender -b --factory-startup --python-exit-code 1 -P "<SKILL_DIR>/scripts/render_blender.py" -- \
      --parts export/mesh/base.glb export/mesh/pcb.glb --mode lineart --stack --out docs/step_01.png --size 1600x1200
    ```
    For a project-specific scene, copy it to `cad/<scene>_blender.py` and edit there.
@@ -38,8 +38,8 @@ Render only what CAD exported. If a part is missing or looks wrong, fix it in Fr
 
 ## Verify
 ```sh
-python3 "$SKILL_DIR/scripts/check_images.py" --size 1600x2400 render/exploded_view.png
-python3 "$SKILL_DIR/scripts/check_images.py" docs/step_*.png docs/assembly_sheet.png
+python3 "<SKILL_DIR>/scripts/check_images.py" --size 1600x2400 render/exploded_view.png
+python3 "<SKILL_DIR>/scripts/check_images.py" docs/step_*.png docs/assembly_sheet.png
 ```
 The render script also self-checks size and blankness and exits 1 on failure. Then open one image and look at it: parts present, colours right, nothing clipped.
 

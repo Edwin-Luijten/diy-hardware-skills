@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Regression test for validate_freecad.FCMacro --final: unchecked envelope rows (UNKNOWN STEP,
 # no STEP, non-numeric L/W/H, ESTIMATED tag) and a missing --spec/--params must FAIL in
-# final mode and only WARN otherwise.
+# final mode and only WARN otherwise; every repeated --params is checked; STEP paths
+# resolve relative to the project root or the spec's folder.
 # Usage from the plugin root: bash skills/cad-freecad/tests/test_validate_freecad.sh (needs freecadcmd; FREECADCMD=/path overrides)
 set -uo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"; v="$here/scripts/validate_freecad.FCMacro"
@@ -40,4 +41,10 @@ check notable-final 1 "no envelope table" "$F --final"
 check nospec-final 1 "--final needs --spec" "--params cad/p_freecad.py --final"
 check specnone-final 0 "RESULT: PASS" "--params cad/p_freecad.py --spec none --final"
 check noparams-final 1 "--final needs --params" "--spec none --final"
+printf 'PARAMS = {\n    "gap": 0.2,  # ASSUMED test\n}\n' > cad/q_freecad.py
+check multi-params-final 1 "q_freecad.py: not ready" "--params cad/p_freecad.py --params cad/q_freecad.py --spec none --final"
+check multi-params-both 1 "== PARAMS cad/p_freecad.py" "--params cad/p_freecad.py --params cad/q_freecad.py --spec none --final"
+mkdir -p reference/models && cp export/mod.step reference/models/mod.step
+spec "| Board | models/mod.step | 30 | 20 | 5 | VERIFIED | test |"
+check spec-relative-step 0 "OK   spec models/mod.step" "$F --final"
 [ $t -eq 0 ] && echo "PASS: validate_freecad.FCMacro --final" || exit 1

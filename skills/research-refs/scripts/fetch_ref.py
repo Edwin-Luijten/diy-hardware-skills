@@ -2,7 +2,8 @@
 """Download a reference file and log it in reference/sources.md.
 
 Usage: python3 fetch_ref.py <url> <dest_path> [--sources reference/sources.md]
-Appends a row to the "## Downloaded Files" table (created if missing).
+Adds a row to the "## Downloaded Files" table (created if missing), replacing any
+existing row for the same local path. Empty (0-byte) downloads fail.
 Standard library only.
 """
 import argparse
@@ -34,6 +35,9 @@ def main() -> int:
     if "text/html" in ctype and not a.dest.lower().endswith((".html", ".htm")):
         print(f"FAIL {a.url} returned HTML ({ctype}), not a file. Probably a landing/login page.", file=sys.stderr)
         return 1
+    if len(data) == 0:
+        print(f"FAIL {a.url} returned 0 bytes; nothing saved.", file=sys.stderr)
+        return 1
 
     dest = pathlib.Path(a.dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -51,6 +55,9 @@ def main() -> int:
     while i < len(lines) and not lines[i].startswith("|"):
         i += 1
     while i < len(lines) and lines[i].startswith("|"):
+        if lines[i].split("|")[1].strip() == dest.as_posix():
+            del lines[i]  # re-download replaces the old row
+            continue
         i += 1
     if i > 0 and not lines[i - 1].endswith("\n"):
         lines[i - 1] += "\n"

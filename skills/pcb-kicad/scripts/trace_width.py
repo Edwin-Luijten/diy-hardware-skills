@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Minimum trace width from current, IPC-2221 — the same formula as the
-KiCad 8/9 PCB Calculator "Track Width" tool:
+KiCad 10 PCB Calculator "Track Width" tool:
 
     I = k * dT^0.44 * A^0.725     A in mil², k = 0.048 external, 0.024 internal
 
-Source: KiCad 9 manual (Track Width uses IPC-2221) and
-pcb_calculator/calculator_panels/panel_track_width.cpp (branch 9.0), checked 2026-12-22.
-Newer KiCad development builds document an IPC-2152-derived method; results can differ.
+Source: pcb_calculator/calculator_panels/panel_track_width.cpp (branch 10.0), checked
+2026-12-27: 1 A, +10 °C, 35 µm external gives 0.300 mm in both. KiCad's development
+branch (after 10.0) moves to an IPC-2152-based method; results there can differ.
 
 Usage: python3 trace_width.py <amps> [--rise 10] [--oz 1] [--internal]
 """

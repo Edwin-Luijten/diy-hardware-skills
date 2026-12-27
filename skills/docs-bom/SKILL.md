@@ -5,7 +5,7 @@ description: Project scaffolding plus the builder-facing README.md and supplier-
 
 # Skill: Scaffolding, README & BOM
 
-Follow the [project standards](../project-architect/reference/project-standards.md). Run commands from the target project root; set `SKILL_DIR` to the absolute directory containing this installed `SKILL.md` and resolve bundled files there.
+Follow the [project standards](../project-architect/reference/project-standards.md). Run commands from the target project root; in commands, replace `<SKILL_DIR>` with the absolute directory containing this installed `SKILL.md`.
 
 **Inputs:** all hand-off files in `reference/`, `export/` part list, `render/` and `docs/` images, `reference/fit_log.md` and `print-prep` results (tested settings).
 **Outputs:** folder scaffold when requested; `README.md` from [templates/README.md](templates/README.md); `BOM.md` from [templates/BOM.md](templates/BOM.md).
@@ -28,8 +28,8 @@ Three tables: 3D-printed parts, fasteners & mechanical, electronics & wiring. Pu
 
 ## Verify
 ```sh
-python3 "$SKILL_DIR/scripts/check_docs.py"            # offline checks
-python3 "$SKILL_DIR/scripts/check_docs.py" --online   # also fetch each URL
+python3 "<SKILL_DIR>/scripts/check_docs.py"            # offline checks
+python3 "<SKILL_DIR>/scripts/check_docs.py" --online   # also fetch each URL
 ```
 Shops often return 403 to scripts; treat that as "check by hand", not as verified.
 

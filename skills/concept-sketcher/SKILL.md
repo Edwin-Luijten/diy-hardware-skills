@@ -38,4 +38,6 @@ Use one consistent model across views: the same parts, proportions, pivot and ca
 Use a photo only as a visual reference for form. Never embed or trace it, and don't reproduce logos, branding or product names in the drawing. Draw only what is visible; label inferred or hidden features as such, and leave geometry the photo can't show dashed or blank rather than guessing.
 
 ## Check before showing
+Run `python3 "<SKILL_DIR>/scripts/check_sketch.py" reference/concept_sketch.svg` from the project root (replace `<SKILL_DIR>` with this installed skill's absolute directory). It fails on invalid SVG, a missing `viewBox` or NOT TO SCALE label, and metric dimension callouts such as `120 mm`.
+
 Open the SVG if a preview is available, for example in the Browser canvas with a `file://` URL to the project copy. The Browser can cache file URLs; if an edit doesn't appear, reopen the page, reload it, or preview a fresh temporary copy. The project SVG stays the canonical file. Check that labels are readable and unclipped, the open decision is clear, and no callout implies a fit or dimension you haven't verified.

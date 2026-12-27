@@ -5,28 +5,28 @@ description: Custom PCB design in KiCad with DFM rules and PCBWay/JLCPCB fabrica
 
 # Skill: Custom PCB Design & Fabrication (KiCad)
 
-Follow the [project standards](../project-architect/reference/project-standards.md). Run commands from the target project root; set `SKILL_DIR` to the absolute directory containing this installed `SKILL.md` and resolve bundled files there.
+Follow the [project standards](../project-architect/reference/project-standards.md). Run commands from the target project root; in commands, replace `<SKILL_DIR>` with the absolute directory containing this installed `SKILL.md`.
 
 **Inputs:** `reference/electronics_spec.md` (pin table, power budget, connectors, keep-outs), `reference/sources.md` (footprints, datasheets), `reference/design_spec.md` (board outline and button/LED positions if they face the user).
 **Outputs:** `pcb/<name>.kicad_pro/.kicad_sch/.kicad_pcb`; `export/pcb/<name>-*` (Gerber zip + folder, BOM CSV, position CSV, ERC/DRC reports); `export/<name>_pcb.step`.
 **Done when:** `kicad_checks.sh` passes with zero ERC/DRC violations and the user has reviewed the Gerbers in a viewer.
 
 ## Defaults
-- KiCad 8, 9 or 10 (script tested end-to-end on 10.0.9; 8/9 flags from their docs); 2-layer FR-4, 1.6 mm, PCBWay first, JLCPCB as alternative.
+- KiCad 10 (script tested end-to-end on 10.0.9); 2-layer FR-4, 1.6 mm, PCBWay first, JLCPCB as alternative.
 - DRC rules: start from [reference/fab_capabilities.md](reference/fab_capabilities.md) (verified fab minimums + suggested hobby margins). Set them in Board Setup → Design Rules before routing.
 - Hand assembly: 0805 or larger passives, SOIC/SOT-23 or larger ICs, 2.54 mm headers and JST connectors. Warn before QFN/0402 or anything that needs reflow.
 - Turnkey/partial assembly: fill MPN and supplier part number fields on every symbol; mark home-soldered parts DNP and confirm they are absent from the BOM and position CSVs.
 
 ## Design rules
 1. **Schematic first:** a 100 nF decoupling cap at each IC supply pin plus bulk capacitance per the datasheet; pull-ups/downs on strapping/boot pins per `electronics_spec.md`; reverse polarity and ESD on external connectors.
-2. **Power traces:** `python3 "$SKILL_DIR/scripts/trace_width.py" <amps> --rise 10` (IPC-2221, same formula as KiCad 8/9's calculator). Use the real current from the power budget. KiCad's development docs describe an IPC-2152-based calculator, and the KiCad 10 calculator wasn't checked here; if yours differs, use the wider result.
+2. **Power traces:** `python3 "<SKILL_DIR>/scripts/trace_width.py" <amps> --rise 10` (IPC-2221, the same formula as KiCad 10's PCB Calculator; cross-checked against its 10.0 source at 1 A / +10 °C / 35 µm = 0.300 mm). Use the real current from the power budget. If your calculator gives a different width, use the wider result.
 3. **Ground:** continuous ground pour on the bottom layer, stitching vias near layer changes.
 4. **Antenna:** no copper, pours, traces or mounting holes in the module's antenna keep-out (from `electronics_spec.md`, sourced from the module datasheet). Put the antenna at the board edge or past it, as the module vendor recommends.
 5. **Mechanical:** take board outline, mounting holes and connector positions from the enclosure plan; export STEP so `cad-freecad` can check interference.
 
 ## Verify
 ```sh
-bash "$SKILL_DIR/scripts/kicad_checks.sh" pcb/<name>
+bash "<SKILL_DIR>/scripts/kicad_checks.sh" pcb/<name>
 ```
 Runs `kicad-cli sch erc`, `pcb drc --schematic-parity`, then exports Gerbers, Excellon drill (separate PTH/NPTH + map), position CSV (mm, both sides), BOM CSV and STEP (`--subst-models --no-dnp`), and zips the Gerbers. Every run exports into a fresh temp dir, so `export/pcb/<name>-gerbers.zip` only holds the current board's files; outputs are named per board. Finds `kicad-cli` via `$KICAD_CLI`, then PATH, then `/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli`. Exit 2 = kicad-cli missing (say the check was skipped).
 

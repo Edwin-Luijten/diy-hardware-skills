@@ -49,7 +49,7 @@ def check_readme(path):
             continue
         if not os.path.exists(os.path.join(base, target.split("#")[0])):
             report("FAIL", f"{path}: link target missing: {target}")
-    sect = re.search(r"^#+\s*Print Settings.*?(?=^#+\s)", text, re.S | re.M | re.I)
+    sect = re.search(r"^#+\s*Print Settings.*?(?=^#+\s|\Z)", text, re.S | re.M | re.I)
     if sect:
         for n, row in tables(sect.group(0)):
             status = row.get("status", "").lower()

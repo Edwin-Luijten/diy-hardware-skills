@@ -5,7 +5,7 @@ description: Parametric FreeCAD Python (headless freecadcmd) for 3D-printed encl
 
 # Skill: FreeCAD Parametric CAD & DfAM
 
-Follow the [project standards](../project-architect/reference/project-standards.md) and [FreeCAD script rules](reference/script-rules.md). Run commands from the target project root; set `SKILL_DIR` to the absolute directory containing this installed `SKILL.md` and resolve bundled files there.
+Follow the [project standards](../project-architect/reference/project-standards.md) and [FreeCAD script rules](reference/script-rules.md). Run commands from the target project root; in commands, replace `<SKILL_DIR>` with the absolute directory containing this installed `SKILL.md`.
 
 **Inputs:** `reference/electronics_spec.md` (envelopes, holes, keep-outs, connector access), `reference/design_spec.md` (form, splits, radii, finishes), `reference/sources.md`, `reference/fit_log.md` (measured clearances, if any), module STEP files in `reference/models/`.
 **Outputs:** `cad/<part>_freecad.py`, `export/<part>.step`, `export/<part>.stl`, `export/mesh/<part>.glb` (render input), optional `export/assembly.step` with parts in assembled position.
@@ -27,7 +27,7 @@ FreeCAD is the single source of truth for functional geometry. Blender and docs 
 ## Verify (run every time)
 ```sh
 freecadcmd cad/<part>_freecad.py
-freecadcmd "$SKILL_DIR/scripts/validate_freecad.FCMacro" --pass \
+freecadcmd "<SKILL_DIR>/scripts/validate_freecad.FCMacro" --pass \
   "export/*.step export/*.stl --build-volume 256,256,256 --min-wall 1.2 \
    --spec reference/electronics_spec.md --interfere export/asm_base.step export/asm_pcb.step \
    --params cad/<part>_freecad.py"
@@ -35,6 +35,7 @@ freecadcmd "$SKILL_DIR/scripts/validate_freecad.FCMacro" --pass \
 - freecadcmd forwards **one** token after `--pass`, so quote all arguments together.
 - The bundled helpers use `.FCMacro` so FreeCAD executes them without writing Python bytecode into the plugin.
 - Checks: `isValid`, positive volume, fits the build volume in some orientation, sampled wall thickness (heuristic; WARN only), closed manifold STL, interference volume, module STEP bbox vs `electronics_spec.md` L/W/H, and PARAMS tags.
+- Repeat `--params` once per `cad/*_freecad.py` in multi-part projects; each script is checked. STEP paths in the spec resolve from the project root or the spec's folder.
 - Add `--final` before a final print. It fails closed: it needs both `--params` and `--spec` (`--spec none` only if there are no bought modules), and fails on any `ESTIMATED`/`ASSUMED`/`UNKNOWN`/untagged PARAMS value and on any envelope row with no STEP, `UNKNOWN`/non-numeric L/W/H, or a tag other than `VERIFIED`/`MEASURED`. Without `--final` these envelope gaps are WARNs. Clearances become `MEASURED` through `fit-check`.
 - Cross-check meshes in the slicer too (`print-prep`); FreeCAD's mesh checker can be stricter than slicers.
 
@@ -44,7 +45,7 @@ freecadcmd "$SKILL_DIR/scripts/validate_freecad.FCMacro" --pass \
 
 ## Tolerance coupons
 ```sh
-freecadcmd "$SKILL_DIR/scripts/tolerance_coupon_freecad.FCMacro" --pass \
+freecadcmd "<SKILL_DIR>/scripts/tolerance_coupon_freecad.FCMacro" --pass \
   "--name m3_insert --nominal 4.0 --below 0.2 --above 0.2 --step 0.1 --depth 6.5"
 ```
 Hole *n* from the notched end has *n* dimples. Print it in the final material and orientation, then use `fit-check`.

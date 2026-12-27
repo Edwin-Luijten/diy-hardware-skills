@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# ERC + DRC + fabrication exports with kicad-cli (written for KiCad 8/9, tested on 10.0.9).
+# ERC + DRC + fabrication exports with kicad-cli (KiCad 10, tested on 10.0.9).
 # Usage: kicad_checks.sh pcb/<name>        (expects <name>.kicad_sch and <name>.kicad_pcb)
 # Outputs: export/pcb/{<name>-erc.rpt,<name>-drc.json,<name>-gerbers/,<name>-gerbers.zip,<name>-pos.csv,<name>-bom.csv}
 #          export/<name>_pcb.step  (for cad-freecad interference checks and Blender)
 # Each run exports into a fresh temp dir, so the zip only holds this run's Gerber/drill files.
 # <name>-gerbers/ is replaced only if it carries this script's marker file; anything else is left alone.
-# Flags from docs.kicad.org/8.0 and /9.0 cli pages and `kicad-cli <cmd> --help` on 10.0.9, checked 2026-12-22.
-# Ran end-to-end on KiCad 10.0.9 (macOS) with a small 2-net test board; not run on 8/9.
+# Flags from `kicad-cli <cmd> --help` on 10.0.9, checked 2026-12-22.
+# Ran end-to-end on KiCad 10.0.9 (macOS) with a small 2-net test board.
 # kicad-cli lookup: $KICAD_CLI, then PATH, then the macOS app bundle.
 set -euo pipefail
 base="${1:?usage: kicad_checks.sh pcb/<name>}"
@@ -17,7 +17,7 @@ KICAD_CLI="${KICAD_CLI:-}"
 for c in "$KICAD_CLI" kicad-cli /Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli; do
   [ -n "$c" ] && command -v "$c" >/dev/null 2>&1 && { KICAD_CLI="$(command -v "$c")"; break; }
 done
-command -v "$KICAD_CLI" >/dev/null 2>&1 || { echo "SKIP: kicad-cli not found (install KiCad 8+, add kicad-cli to PATH or set KICAD_CLI=/path/to/kicad-cli)"; exit 2; }
+command -v "$KICAD_CLI" >/dev/null 2>&1 || { echo "SKIP: kicad-cli not found (install KiCad 10, add kicad-cli to PATH or set KICAD_CLI=/path/to/kicad-cli)"; exit 2; }
 kicad-cli() { "$KICAD_CLI" "$@"; }
 command -v zip >/dev/null || { echo "FAIL: zip not found"; exit 1; }
 if [ -e "$gdir" ] && [ ! -f "$gdir/$marker" ]; then

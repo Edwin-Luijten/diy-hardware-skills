@@ -66,6 +66,35 @@ class CheckPins(unittest.TestCase):
         rc, out = run("| Pot | GPIO34 | in | ADC1_CH6 potentiometer | | ASSUMED |\n")
         self.assertEqual(rc, 0, out)
 
+    def test_chip_name_variants_apply_rules(self):
+        for name in ("ESP32-S3", "esp32_s3", "ESP32 S3"):
+            hdr = HDR.replace("esp32", name, 1)
+            rc, out = run("| X | GPIO26 | out | flash | | ASSUMED |\n", header=hdr)
+            self.assertEqual(rc, 1, f"{name}: {out}")
+            self.assertIn("SPI flash", out)
+            self.assertIn("chip=esp32s3", out)
+        rc, out = run("| X | GPIO12 | out | | | ASSUMED |\n", header=HDR.replace("esp32", "ESP32-C3", 1))
+        self.assertIn("SPI flash", out)
+
+    def test_nonexistent_gpio_fails(self):
+        for chip, g in (("esp32", 20), ("esp32", 24), ("esp32", 30), ("ESP32-S3", 22), ("ESP32-S3", 25)):
+            rc, out = run(f"| X | GPIO{g} | out | | | ASSUMED |\n", header=HDR.replace("esp32", chip, 1))
+            self.assertEqual(rc, 1, f"{chip} GPIO{g}: {out}")
+            self.assertIn(f"has no GPIO{g}", out)
+        rc, out = run("| X | GPIO21 | out | | | ASSUMED |\n", header=HDR.replace("esp32", "ESP32-S3", 1))
+        self.assertEqual(rc, 0, out)
+
+    def test_input_only_output_or_bidirectional_fails(self):
+        for d in ("out", "output", "io", "I/O", "in/out", "bidir", "bidirectional", "inout"):
+            rc, out = run(f"| X | GPIO35 | {d} | | | ASSUMED |\n")
+            self.assertEqual(rc, 1, f"{d}: {out}")
+            self.assertIn("input-only", out)
+
+    def test_input_only_warns_no_pull(self):
+        rc, out = run("| Button | GPIO36 | in | | | ASSUMED |\n")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("no internal pull-up/pull-down", out)
+
 
 if __name__ == "__main__":
     unittest.main()

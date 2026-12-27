@@ -3,8 +3,8 @@
 
 Usage: python3 check_pins.py [reference/electronics_spec.md]
 
-Reads "MCU family: esp32|esp32s3|esp32c3|other" and "Wi-Fi used: yes|no" lines and the
-table whose header contains "GPIO" and "Direction". FAIL = will not work / breaks boot
+Reads "MCU family: esp32|esp32s3|esp32c3|other" (spelling like ESP32-S3 or ESP32 C3 is
+normalised) and "Wi-Fi used: yes|no" lines and the table whose header contains "GPIO" and "Direction". FAIL = will not work / breaks boot
 or flash, or the row is malformed or untagged; WARN = works only with care (document it in
 the Notes column). GPIO cells must be one pin ("GPIO21", "IO21" or "21"); power rows use
 GND/3V3/5V/VIN/EN in the GPIO cell, or leave it "-" with power/GND in Signal or Direction.
@@ -22,7 +22,9 @@ CHIPS = {
         "strap": {0, 2, 5, 12, 15},
         "flash": {6, 7, 8, 9, 10, 11},
         "flash_psram_maybe": {16, 17},  # PSRAM on WROVER-class modules
-        "input_only": {34, 35, 36, 37, 38, 39},
+        "input_only": {34, 35, 36, 37, 38, 39},  # GPI: no internal pull-up/pull-down
+        "no_pull": {34, 35, 36, 37, 38, 39},
+        "invalid": {20, 24, 28, 29, 30, 31},  # not in ESP-IDF "34 physical GPIO pins" list
         "adc2": {0, 2, 4, 12, 13, 14, 15, 25, 26, 27},
         "adc2_wifi_conflict": True,
         "debug": {1: "UART0 TX (boot log / USB-serial)", 3: "UART0 RX (USB-serial)",
@@ -34,6 +36,8 @@ CHIPS = {
         "flash": {26, 27, 28, 29, 30, 31, 32},
         "flash_psram_maybe": {33, 34, 35, 36, 37},  # octal flash/PSRAM (e.g. R8 parts)
         "input_only": set(),
+        "no_pull": set(),
+        "invalid": {22, 23, 24, 25},  # GPIO0~21 and GPIO26~48 exist
         "adc2": set(range(11, 21)),
         "adc2_wifi_conflict": None,  # not verified for S3 here: check the ADC limitations page
         "debug": {19: "USB-JTAG (USB pins)", 20: "USB-JTAG (USB pins)"},
@@ -44,6 +48,8 @@ CHIPS = {
         "flash": {12, 13, 14, 15, 16, 17},
         "flash_psram_maybe": set(),
         "input_only": set(),
+        "no_pull": set(),
+        "invalid": set(),  # GPIO0~21 all exist
         "adc2": {5},
         "adc2_wifi_conflict": None,
         "debug": {18: "USB-JTAG (USB pins)", 19: "USB-JTAG (USB pins)"},
@@ -55,11 +61,12 @@ CHIPS = {
 TAGS = ("VERIFIED", "MEASURED", "ESTIMATED", "ASSUMED", "UNKNOWN")
 GPIO_RE = re.compile(r"^\s*(?:gpio|io)?\s*(\d+)\s*$", re.I)
 POWER_RE = re.compile(r"^\s*(gnd|ground|vss|3v3|3\.3\s*v|5\s*v|vin|vbus|vcc|vdd|bat|en|chip_pu|rst|reset)\s*$", re.I)
+OUTPUT_DIR = re.compile(r"\bout|\bi\s*/\s*o\b|\bio\b|bidir|inout|\bboth\b", re.I)
 POWER_WORD = re.compile(r"\b(gnd|ground|3v3|3\.3\s*v|5\s*v|vin|vbus|power)\b", re.I)
 
 
 def field(text, name):
-    m = re.search(rf"^\W*{name}\W*:\s*\**\s*([\w-]+)", text, re.I | re.M)
+    m = re.search(rf"^\W*{name}\W*:\s*\**\s*([\w-]+(?:[ \t]+[\w-]+)*)", text, re.I | re.M)
     return m.group(1).lower() if m else None
 
 
@@ -86,7 +93,7 @@ def table(text):
 def main() -> int:
     path = sys.argv[1] if len(sys.argv) > 1 else "reference/electronics_spec.md"
     text = open(path, encoding="utf-8").read()
-    chip = field(text, "MCU family")
+    chip = re.sub(r"[\s_-]+", "", field(text, "MCU family") or "")
     wifi = field(text, "Wi-Fi used") in ("yes", "y", "true")
     rows = table(text)
     if not rows:
@@ -139,14 +146,16 @@ def main() -> int:
             F(f"unknown tag '{tag}' (use one of {', '.join(TAGS)})")
         if not c:
             continue
-        if g > c["max"]:
-            F(f"{chip} has no GPIO{g}")
+        if g > c["max"] or g in c["invalid"]:
+            F(f"{chip} has no GPIO{g} (ESP-IDF GPIO summary)")
         if g in c["flash"]:
             F("connected to SPI flash on modules; do not use")
         if g in c["flash_psram_maybe"]:
             W("used by flash/PSRAM on some modules; check your exact module variant")
-        if g in c["input_only"] and "out" in direction:
-            F("input-only pin used as output")
+        if g in c["input_only"] and OUTPUT_DIR.search(direction):
+            F(f"input-only pin used as output/bidirectional (Direction '{direction}')")
+        if g in c["no_pull"]:
+            W("no internal pull-up/pull-down; add an external resistor if the input can float")
         if g in c["strap"]:
             if "boot" in notes or "strap" in notes:
                 W("strapping pin; Notes acknowledge boot level — confirm the attached circuit can't pull it the wrong way at reset")

@@ -51,7 +51,7 @@ steps = [round(-below + inc * i, 4) for i in range(int(round((below + above) / i
 depth = float(arg("--depth", "6"))
 out = arg("--out", os.path.join(os.getcwd(), "export", "coupons"))
 
-pitch = max(nominal + max(steps), 0) + 4.0
+pitch = max(nominal + max(steps) + 4.0, (len(steps) - 1) * 1.2 + 2.4)  # room for i+1 dimples
 length = pitch * len(steps) + 4.0
 width = nominal + max(steps) + 10.0
 height = depth + 1.0  # 1 mm floor; through-holes would hide bottom elephant-foot effects

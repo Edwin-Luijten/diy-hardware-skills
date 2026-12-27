@@ -16,7 +16,8 @@ Options (all optional):
                            bounding box with its L/W/H (sorted) within --spec-tol.
                            Use "--spec none" only if the project has no bought modules.
   --spec-tol MM            Tolerance for --spec (default 0.5).
-  --params FILE            A cad/*_freecad.py: check every PARAMS entry has a tag.
+  --params FILE            A cad/*_freecad.py: check every PARAMS entry has a tag
+                           (repeatable: pass once per part script).
   --final                  Fail closed before a final print: requires --params and --spec;
                            fails on ESTIMATED/ASSUMED/UNKNOWN/untagged PARAMS and on envelope
                            rows with no STEP, UNKNOWN/non-numeric L/W/H, or a non-VERIFIED/
@@ -63,7 +64,7 @@ def script_args(script):
 def parse_args():
     args = script_args("validate_freecad.FCMacro")
     opt = {"vol": (256.0, 256.0, 256.0), "wall": 1.2, "samples": 3, "inter": [],
-           "spec": None, "tol": 0.5, "params": None, "final": False, "files": []}
+           "spec": None, "tol": 0.5, "params": [], "final": False, "files": []}
     i = 0
     while i < len(args):
         a = args[i]
@@ -80,7 +81,7 @@ def parse_args():
         elif a == "--spec-tol":
             opt["tol"] = float(args[i + 1]); i += 2
         elif a == "--params":
-            opt["params"] = args[i + 1]; i += 2
+            opt["params"].append(args[i + 1]); i += 2
         elif a == "--final":
             opt["final"] = True; i += 1
         elif a.startswith("--"):
@@ -217,8 +218,9 @@ def check_spec(spec, tol, final):
         except ValueError:
             gap(f"spec row '{label}': non-numeric L/W/H — envelope not checked")
             continue
-        p = step if os.path.exists(step) else os.path.join(base, "..", step)
-        if not os.path.exists(p):
+        p = next((c for c in (step, os.path.join(base, step), os.path.join(base, "..", step))
+                  if os.path.exists(c)), None)
+        if not p:
             fail(f"spec: STEP file {step} not found")
             continue
         bb = Part.read(p).BoundBox
@@ -276,8 +278,8 @@ def main():
         fail("--final needs --spec reference/electronics_spec.md (or --spec none if there are no bought modules)")
     if opt["spec"] and opt["spec"].lower() != "none":
         check_spec(opt["spec"], opt["tol"], opt["final"])
-    if opt["params"]:
-        check_params(opt["params"], opt["final"])
+    for p in opt["params"]:
+        check_params(p, opt["final"])
     out(f"\nRESULT: {'FAIL (' + str(len(fails)) + ')' if fails else 'PASS'}")
     sys.exit(1 if fails else 0)
 

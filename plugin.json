@@ -1,6 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "diy-hardware-skills",
-  "version": "1.0.0",
-  "description": "DIY hardware and 3D printing skills, from project brief through assembly."
+  "version": "1.1.0",
+  "description": "DIY hardware and 3D printing skills, from project brief through assembly.",
+  "license": "MIT"
 }
